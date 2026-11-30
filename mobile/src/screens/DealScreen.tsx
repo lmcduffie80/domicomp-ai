@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useOrganization, useClerk } from "@clerk/react";
 import { Home, Camera, MapPinned, Hammer, Calculator, Plus, ChevronLeft, LogOut, Building2, Loader2 } from "lucide-react";
 import { useApi } from "@/lib/useApi";
-import { makeApi, SUBSCRIPTION_REQUIRED_EVENT } from "@/lib/api";
+import { SUBSCRIPTION_REQUIRED_EVENT } from "@/lib/api";
 import type { Deal } from "@/lib/schemas";
 import { PaywallScreen } from "./PaywallScreen";
 import { DeleteAccountButton } from "@/components/DeleteAccountButton";
@@ -28,7 +28,7 @@ type TabId = typeof TABS[number]["id"];
 export function DealScreen() {
   const { organization, membership } = useOrganization();
   const { signOut, setActive } = useClerk();
-  const { call, getApi } = useApi();
+  const { api, call } = useApi();
 
   const [deals, setDeals]       = useState<DealListItem[]>([]);
   const [deal, setDeal]         = useState<Deal | null>(null);
@@ -39,18 +39,11 @@ export function DealScreen() {
   const [listError, setListError] = useState<string | null>(null);
   const [paywall, setPaywall]   = useState(false);
   const [trialEndsAt, setTrialEndsAt] = useState<number | null>(null);
-  const apiRef = useRef<ReturnType<typeof makeApi> | null>(null);
-
   useEffect(() => {
     const show = () => setPaywall(true);
     window.addEventListener(SUBSCRIPTION_REQUIRED_EVENT, show);
     return () => window.removeEventListener(SUBSCRIPTION_REQUIRED_EVENT, show);
   }, []);
-
-  /* Keep a live api instance so tabs can call it synchronously — only refresh when getApi changes */
-  useEffect(() => {
-    getApi().then(a => { apiRef.current = a; });
-  }, [getApi]);
 
   const openDeal = useCallback(async (id: string) => {
     const { deal: d, photoUrls: urls } = await call(a => a.deals.get(id));
@@ -293,8 +286,6 @@ export function DealScreen() {
   }
 
   /* ─── Deal detail ───────────────────────────────────── */
-  const api = apiRef.current ?? makeApi(null);
-
   return (
     <div className="flex min-h-dvh bg-slate-50 md:h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:min-h-0 md:overflow-hidden">
       {/* iPad sidebar */}

@@ -30,8 +30,13 @@ export const SUBSCRIBE_URL = "https://domicomp-ai.com/sign-in?redirect_url=%2Fpr
 export type DealListItem = { id: string; address: string; updatedAt: number };
 export type Usage = { used: number; limit: number; plan: string; comped: boolean; trialEndsAt: number | null };
 
-export function makeApi(token: string | null) {
-  const r = <T>(path: string, init?: RequestInit) => req<T>(path, token, init);
+// Clerk session tokens expire after about a minute, so fetch one per request (Clerk caches and refreshes it).
+export function makeApi(getToken: () => Promise<string | null>) {
+  const authHeader = async (): Promise<Record<string, string>> => {
+    const token = await getToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+  const r = async <T>(path: string, init?: RequestInit) => req<T>(path, await getToken(), init);
   const post = <T>(path: string, body: unknown) => r<T>(path, { method: "POST", body: JSON.stringify(body) });
 
   return {
@@ -56,6 +61,6 @@ export function makeApi(token: string | null) {
       delete: (photoId: string) => r(`/api/photos?id=${photoId}`, { method: "DELETE" }),
     },
     chatUrl: () => `${BASE}/api/chat`,
-    authHeader: () => token ? { Authorization: `Bearer ${token}` } : {},
+    authHeader,
   };
 }

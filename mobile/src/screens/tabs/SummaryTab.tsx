@@ -129,12 +129,10 @@ export function SummaryTab({ deal, onChange, onSave, api }: Props) {
   const chatRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
 
-  const authHeader = api.authHeader() as Record<string, string>;
-
   const { messages, sendMessage, status } = useChat({
     transport: new DefaultChatTransport({
       api: api.chatUrl(),
-      headers: authHeader,
+      headers: api.authHeader,
       credentials: "include",
     }),
   });
