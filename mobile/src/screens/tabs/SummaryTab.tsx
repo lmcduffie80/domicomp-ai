@@ -5,6 +5,7 @@ import type { UIMessage } from "ai";
 import type { Deal } from "@/lib/schemas";
 import { dealNumbers, rehabTotals } from "@/lib/calc";
 import { money } from "@/lib/format";
+import { useAiConsent } from "@/lib/aiConsent";
 
 function dealContext(deal: Deal) {
   return {
@@ -125,6 +126,7 @@ function getTextContent(msg: UIMessage): string {
 }
 
 export function SummaryTab({ deal, onChange, onSave, api }: Props) {
+  const ensureAiConsent = useAiConsent();
   const nums = dealNumbers(deal);
   const chatRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
@@ -149,8 +151,9 @@ export function SummaryTab({ deal, onChange, onSave, api }: Props) {
     await onSave(updated);
   }
 
-  function handleSend(text: string) {
+  async function handleSend(text: string) {
     if (!text.trim() || isLoading) return;
+    if (!(await ensureAiConsent())) return;
     sendMessage({ text }, { body: { deal: dealContext(deal) } });
     setInput("");
   }

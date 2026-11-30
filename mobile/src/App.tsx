@@ -4,6 +4,7 @@ import { SignInScreen } from "@/screens/SignInScreen";
 import { SignUpScreen } from "@/screens/SignUpScreen";
 import { OrgPickerScreen } from "@/screens/OrgPickerScreen";
 import { DealScreen } from "@/screens/DealScreen";
+import { AiConsentProvider } from "@/components/AiConsentProvider";
 
 export default function App() {
   // Clerk forces organization selection, so a new account's session stays "pending" until it
@@ -33,5 +34,9 @@ export default function App() {
     );
   }
   if (!organization) return <OrgPickerScreen />;
-  return <DealScreen />;
+  return (
+    <AiConsentProvider>
+      <DealScreen />
+    </AiConsentProvider>
+  );
 }

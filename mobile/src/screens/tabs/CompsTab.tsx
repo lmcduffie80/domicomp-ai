@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Deal, Comp } from "@/lib/schemas";
 import { money } from "@/lib/format";
 import { uid } from "@/lib/uid";
+import { useAiConsent } from "@/lib/aiConsent";
 
 interface Props {
   deal: Deal;
@@ -18,6 +19,7 @@ function statusColor(s?: string) {
 }
 
 export function CompsTab({ deal, onChange, onSave, api }: Props) {
+  const ensureAiConsent = useAiConsent();
   const [analyzing, setAnalyzing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export function CompsTab({ deal, onChange, onSave, api }: Props) {
 
   async function handleAnalyze() {
     if (deal.comps.filter(c => c.included).length === 0) { setError("Include at least one comp first"); return; }
+    if (!(await ensureAiConsent())) return;
     setAnalyzing(true); setError(null);
     try {
       const analysis = await api.compAnalysis({

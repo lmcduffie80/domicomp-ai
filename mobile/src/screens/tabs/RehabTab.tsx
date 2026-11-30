@@ -3,6 +3,7 @@ import type { Deal, RehabLine } from "@/lib/schemas";
 import { rehabTotals } from "@/lib/calc";
 import { money, moneyCents } from "@/lib/format";
 import { uid } from "@/lib/uid";
+import { useAiConsent } from "@/lib/aiConsent";
 
 interface Props {
   deal: Deal;
@@ -14,6 +15,7 @@ interface Props {
 const CATEGORIES = ["Demo","Foundation","Framing","Roof","Exterior","Plumbing","Electrical","HVAC","Insulation","Drywall","Flooring","Kitchen","Bathroom","Paint","Windows","Doors","Landscaping","Cleanup","Other"];
 
 export function RehabTab({ deal, onChange, onSave, api }: Props) {
+  const ensureAiConsent = useAiConsent();
   const [pricing, setPricing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export function RehabTab({ deal, onChange, onSave, api }: Props) {
 
   async function handlePriceWithAI() {
     if (!deal.workItems.length) { setError("Analyze photos on the Photos tab first to build a rehab scope"); return; }
+    if (!(await ensureAiConsent())) return;
     setPricing(true); setError(null);
     try {
       const address = deal.property?.formattedAddress;

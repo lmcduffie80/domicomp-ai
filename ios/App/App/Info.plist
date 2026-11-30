@@ -73,8 +73,6 @@
 	<string>DomiComp AI uses the camera to capture property photos for AI-powered condition analysis and rehab budgets.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>DomiComp AI accesses your photo library so you can attach existing property photos to deals.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>DomiComp AI saves captured property photos to your photo library.</string>
 	<!-- App-bound domains: restricts WKWebView navigation to domicomp-ai.com only -->
 	<key>WKAppBoundDomains</key>
 	<array>

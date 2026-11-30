@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import type { Deal, Room, PhotoAnalysis } from "@/lib/schemas";
 import { ROOMS } from "@/lib/schemas";
+import { useAiConsent } from "@/lib/aiConsent";
 
 interface Props {
   deal: Deal;
@@ -27,6 +28,7 @@ async function toDataUrl(src: string): Promise<string> {
 }
 
 export function PhotosTab({ deal, photoUrls, setPhotoUrls, onChange, onSave, api }: Props) {
+  const ensureAiConsent = useAiConsent();
   const [selectedRoom, setSelectedRoom] = useState<Room>("Exterior");
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -62,6 +64,7 @@ export function PhotosTab({ deal, photoUrls, setPhotoUrls, onChange, onSave, api
 
   async function handleAnalyze() {
     if (deal.photos.length === 0) { setError("Take some photos first"); return; }
+    if (!(await ensureAiConsent())) return;
     setAnalyzing(true); setError(null);
     try {
       const photos = await Promise.all(
