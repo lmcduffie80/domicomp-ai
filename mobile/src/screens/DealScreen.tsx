@@ -369,8 +369,11 @@ export function DealScreen() {
         {deal && tab === "comps" && (
           <CompsTab deal={deal} onChange={handleChange} onSave={saveDeal} api={api} />
         )}
-        {deal && tab === "rehab" && (
-          <RehabTab deal={deal} onChange={handleChange} onSave={saveDeal} api={api} />
+        {/* Stays mounted so AI pricing (which can take a minute or more) survives switching tabs */}
+        {deal && (
+          <div hidden={tab !== "rehab"}>
+            <RehabTab key={deal.id} deal={deal} onChange={handleChange} onSave={saveDeal} api={api} />
+          </div>
         )}
         {deal && tab === "summary" && (
           <SummaryTab deal={deal} onChange={handleChange} onSave={saveDeal} api={api} />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Deal, RehabLine } from "@/lib/schemas";
 import { rehabTotals } from "@/lib/calc";
 import { money, moneyCents } from "@/lib/format";
@@ -21,6 +21,15 @@ export function RehabTab({ deal, onChange, onSave, api }: Props) {
 
   const totals = rehabTotals(deal);
 
+  // Pricing can finish after other tabs have edited the deal, or after it was deleted
+  const latestDeal = useRef(deal);
+  const mounted = useRef(true);
+  useEffect(() => { latestDeal.current = deal; }, [deal]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
   async function handlePriceWithAI() {
     if (!deal.workItems.length) { setError("Analyze photos on the Photos tab first to build a rehab scope"); return; }
     setPricing(true); setError(null);
@@ -34,14 +43,16 @@ export function RehabTab({ deal, onChange, onSave, api }: Props) {
           zipCode: address?.match(/\b\d{5}\b/)?.[0],
         },
       });
+      if (!mounted.current) return;
+      const current = latestDeal.current;
       const lines: RehabLine[] = items.map(item => ({ ...item, id: uid(), checkedAt }));
-      const updated: Deal = { ...deal, rehab: [...deal.rehab.filter(l => l.store === "Estimate" && !l.checkedAt), ...lines] };
+      const updated: Deal = { ...current, rehab: [...current.rehab.filter(l => l.store === "Estimate" && !l.checkedAt), ...lines] };
       onChange(updated);
       await onSave(updated);
     } catch (e) {
-      setError((e as Error).message);
+      if (mounted.current) setError((e as Error).message);
     } finally {
-      setPricing(false);
+      if (mounted.current) setPricing(false);
     }
   }
 
@@ -122,6 +133,11 @@ export function RehabTab({ deal, onChange, onSave, api }: Props) {
         </button>
       </div>
 
+      {pricing && (
+        <p className="text-xs text-gray-500">
+          Checking current Home Depot and Lowe&apos;s prices. This can take a minute or two, and you can keep using other tabs.
+        </p>
+      )}
       {error && <p className="text-red-500 text-xs">{error}</p>}
 
       {/* Add line form */}

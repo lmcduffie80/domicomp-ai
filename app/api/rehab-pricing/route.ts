@@ -16,6 +16,15 @@ const bodySchema = z.object({
 
 const stripCitations = (text: string) => text.replace(/\s*\(\[[^\]]*\]\([^)]*\)\)/g, "").trim();
 
+// Each task needs its own store searches, so one request for the whole scope can take minutes.
+const BATCH_SIZE = 3;
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
 export async function POST(req: Request) {
   const access = await requireApiAccess();
   if ("error" in access) return access.error;
@@ -27,8 +36,8 @@ export async function POST(req: Request) {
   const { workItems, location } = parsed.data;
   const where = [location?.city, location?.state, location?.zipCode].filter(Boolean).join(", ");
 
-  try {
-    const { output, sources } = await generateText({
+  const priceBatch = (batch: typeof workItems) =>
+    generateText({
       model,
       instructions:
         "You are a construction materials estimator. For each rehab task, search homedepot.com and lowes.com for a mid-grade, " +
@@ -39,7 +48,7 @@ export async function POST(req: Request) {
         "One line per task; split a task into multiple lines only when it clearly needs distinct materials.",
       prompt:
         `Location: ${where || "United States"}\n` +
-        `Rehab tasks (JSON):\n${JSON.stringify(workItems)}`,
+        `Rehab tasks (JSON):\n${JSON.stringify(batch)}`,
       tools: {
         web_search: openai.tools.webSearch({
           searchContextSize: "medium",
@@ -55,9 +64,12 @@ export async function POST(req: Request) {
       output: Output.object({ schema: rehabPricingSchema }),
     });
 
+  try {
+    const results = await Promise.all(chunk(workItems, BATCH_SIZE).map(priceBatch));
+
     return Response.json({
-      items: output.items.map((item) => ({ ...item, notes: stripCitations(item.notes) })),
-      sources: sources.flatMap((s) => (s.sourceType === "url" ? [s.url] : [])),
+      items: results.flatMap((r) => r.output.items.map((item) => ({ ...item, notes: stripCitations(item.notes) }))),
+      sources: results.flatMap((r) => r.sources.flatMap((s) => (s.sourceType === "url" ? [s.url] : []))),
       checkedAt: new Date().toISOString(),
     });
   } catch (err) {
