@@ -1,4 +1,4 @@
-import type { Deal, CompAnalysis, PricedItem } from "./schemas";
+import type { Deal, CompAnalysis, PhotoAnalysis, PricedItem } from "./schemas";
 
 const BASE = typeof window !== "undefined" &&
   (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
@@ -49,8 +49,10 @@ export function makeApi(token: string | null) {
     property: (address: string) => r<{ property: unknown; avm: unknown; comps: unknown[] }>(`/api/property`, { method: "POST", body: JSON.stringify({ address }) }),
     compAnalysis: (body: unknown) => post<CompAnalysis>("/api/comp-analysis", body),
     rehabPricing: (body: unknown) => post<{ items: PricedItem[]; checkedAt: string }>("/api/rehab-pricing", body),
+    analyzePhotos: (body: unknown) => post<PhotoAnalysis>("/api/analyze-photos", body),
     photos: {
-      upload: (dealId: string, room: string, dataUrl: string) => post<{ url: string; photoId: string }>("/api/photos", { dealId, room, dataUrl }),
+      upload: (dealId: string, room: string, dataUrl: string) =>
+        post<{ photo: { id: string; room: string; createdAt: number; url: string } }>("/api/photos", { dealId, room, dataUrl }),
       delete: (photoId: string) => r(`/api/photos?id=${photoId}`, { method: "DELETE" }),
     },
     chatUrl: () => `${BASE}/api/chat`,

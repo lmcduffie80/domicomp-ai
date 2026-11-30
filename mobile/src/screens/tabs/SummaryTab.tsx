@@ -3,8 +3,51 @@ import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import type { Deal } from "@/lib/schemas";
-import { dealNumbers } from "@/lib/calc";
+import { dealNumbers, rehabTotals } from "@/lib/calc";
 import { money } from "@/lib/format";
+
+function dealContext(deal: Deal) {
+  return {
+    address: deal.address,
+    property: deal.property,
+    avm: deal.avm,
+    comps: deal.comps
+      .filter(c => c.included)
+      .map(({ formattedAddress, price, squareFootage, bedrooms, bathrooms, yearBuilt, status, distance }) => ({
+        formattedAddress,
+        price,
+        squareFootage,
+        bedrooms,
+        bathrooms,
+        yearBuilt,
+        status,
+        distance,
+      })),
+    condition: deal.photoAnalysis && {
+      label: deal.photoAnalysis.conditionLabel,
+      summary: deal.photoAnalysis.summary,
+      redFlags: deal.photoAnalysis.redFlags,
+    },
+    compAnalysis: deal.compAnalysis && {
+      arvLow: deal.compAnalysis.arvLow,
+      arvMid: deal.compAnalysis.arvMid,
+      arvHigh: deal.compAnalysis.arvHigh,
+      asIsValue: deal.compAnalysis.asIsValue,
+      reasoning: deal.compAnalysis.reasoning,
+    },
+    rehabLines: deal.rehab.map(({ task, productName, store, unitPrice, quantity, unit }) => ({
+      task,
+      productName,
+      store,
+      unitPrice,
+      quantity,
+      unit,
+    })),
+    rehabTotals: rehabTotals(deal),
+    settings: deal.settings,
+    numbers: dealNumbers(deal),
+  };
+}
 
 interface Props {
   deal: Deal;
@@ -92,7 +135,6 @@ export function SummaryTab({ deal, onChange, onSave, api }: Props) {
     transport: new DefaultChatTransport({
       api: api.chatUrl(),
       headers: authHeader,
-      body: { dealId: deal.id },
       credentials: "include",
     }),
   });
@@ -111,7 +153,7 @@ export function SummaryTab({ deal, onChange, onSave, api }: Props) {
 
   function handleSend(text: string) {
     if (!text.trim() || isLoading) return;
-    sendMessage({ text });
+    sendMessage({ text }, { body: { deal: dealContext(deal) } });
     setInput("");
   }
 

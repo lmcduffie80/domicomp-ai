@@ -373,7 +373,7 @@ export function DealScreen() {
           <PropertyTab deal={deal} photoUrls={photoUrls} onChange={handleChange} onSave={saveDeal} api={api} />
         )}
         {deal && tab === "photos" && (
-          <PhotosTab deal={deal} photoUrls={photoUrls} onChange={handleChange} onSave={saveDeal} api={api} />
+          <PhotosTab deal={deal} photoUrls={photoUrls} setPhotoUrls={setPhotoUrls} onChange={handleChange} onSave={saveDeal} api={api} />
         )}
         {deal && tab === "comps" && (
           <CompsTab deal={deal} onChange={handleChange} onSave={saveDeal} api={api} />

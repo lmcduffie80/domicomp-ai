@@ -11,6 +11,11 @@ export default function App() {
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { organization } = useOrganization();
   const [authScreen, setAuthScreen] = useState<{ mode: "signIn" | "signUp"; email: string }>({ mode: "signIn", email: "" });
+  const [wasSignedIn, setWasSignedIn] = useState(isSignedIn);
+  if (isSignedIn !== wasSignedIn) {
+    setWasSignedIn(isSignedIn);
+    if (isSignedIn) setAuthScreen({ mode: "signIn", email: "" });
+  }
 
   if (!isLoaded) {
     return (

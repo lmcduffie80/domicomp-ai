@@ -6,12 +6,27 @@ import { ROOMS } from "@/lib/schemas";
 interface Props {
   deal: Deal;
   photoUrls: Record<string, string>;
+  setPhotoUrls: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onChange: (d: Deal) => void;
   onSave: (d: Deal) => Promise<void>;
   api: ReturnType<typeof import("@/lib/api").makeApi>;
 }
 
-export function PhotosTab({ deal, photoUrls, onChange, onSave, api }: Props) {
+async function toDataUrl(src: string): Promise<string> {
+  if (src.startsWith("data:image/")) return src;
+  const blob = await fetch(src).then(r => {
+    if (!r.ok) throw new Error("Could not load a photo for analysis");
+    return r.blob();
+  });
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function PhotosTab({ deal, photoUrls, setPhotoUrls, onChange, onSave, api }: Props) {
   const [selectedRoom, setSelectedRoom] = useState<Room>("Exterior");
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -21,17 +36,20 @@ export function PhotosTab({ deal, photoUrls, onChange, onSave, api }: Props) {
     setError(null);
     try {
       const photo = await Camera.getPhoto({
-        quality: 85,
+        quality: 75,
+        width: 1280,
+        height: 1280,
         allowEditing: false,
         resultType: CameraResultType.DataUrl,
         source,
       });
       if (!photo.dataUrl) return;
       setUploading(true);
-      const { photoId } = await api.photos.upload(deal.id, selectedRoom, photo.dataUrl);
+      const { photo: saved } = await api.photos.upload(deal.id, selectedRoom, photo.dataUrl);
+      setPhotoUrls(u => ({ ...u, [saved.id]: saved.url }));
       const updated: Deal = {
         ...deal,
-        photos: [...deal.photos, { id: photoId, room: selectedRoom, createdAt: Date.now() }],
+        photos: [...deal.photos, { id: saved.id, room: saved.room, createdAt: saved.createdAt }],
       };
       onChange(updated);
       await onSave(updated);
@@ -46,20 +64,18 @@ export function PhotosTab({ deal, photoUrls, onChange, onSave, api }: Props) {
     if (deal.photos.length === 0) { setError("Take some photos first"); return; }
     setAnalyzing(true); setError(null);
     try {
-      // AI photo analysis via /api/chat with photo context (server-side)
-      const authH = api.authHeader() as Record<string, string>;
-      const res = await fetch(api.chatUrl(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authH },
-        body: JSON.stringify({
-          messages: [{ role: "user", content: "Analyze the photos for this deal and provide a detailed rehab assessment." }],
-          dealId: deal.id,
-          action: "analyzePhotos",
-        }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const data = await res.json() as { analysis: PhotoAnalysis };
-      const updated: Deal = { ...deal, photoAnalysis: data.analysis };
+      const photos = await Promise.all(
+        deal.photos
+          .filter(p => photoUrls[p.id])
+          .map(async p => ({ room: p.room, dataUrl: await toDataUrl(photoUrls[p.id]) })),
+      );
+      if (photos.length === 0) throw new Error("Take some photos first");
+      const analysis: PhotoAnalysis = await api.analyzePhotos({ photos, property: deal.property });
+      const updated: Deal = {
+        ...deal,
+        photoAnalysis: analysis,
+        workItems: analysis.rooms.flatMap(r => r.recommendedWork),
+      };
       onChange(updated);
       await onSave(updated);
     } catch (e) {
@@ -71,6 +87,11 @@ export function PhotosTab({ deal, photoUrls, onChange, onSave, api }: Props) {
 
   async function handleDelete(photoId: string) {
     await api.photos.delete(photoId);
+    setPhotoUrls(u => {
+      const next = { ...u };
+      delete next[photoId];
+      return next;
+    });
     const updated: Deal = { ...deal, photos: deal.photos.filter(p => p.id !== photoId) };
     onChange(updated);
     await onSave(updated);

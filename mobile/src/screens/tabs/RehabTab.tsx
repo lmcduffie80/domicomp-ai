@@ -22,17 +22,20 @@ export function RehabTab({ deal, onChange, onSave, api }: Props) {
   const totals = rehabTotals(deal);
 
   async function handlePriceWithAI() {
-    if (!deal.property) { setError("Search a property first"); return; }
+    if (!deal.workItems.length) { setError("Analyze photos on the Photos tab first to build a rehab scope"); return; }
     setPricing(true); setError(null);
     try {
-      const { items } = await api.rehabPricing({
-        dealId: deal.id,
-        subjectProperty: deal.property,
-        existingItems: deal.rehab,
+      const address = deal.property?.formattedAddress;
+      const { items, checkedAt } = await api.rehabPricing({
         workItems: deal.workItems,
+        location: {
+          city: address?.split(",")[1]?.trim(),
+          state: address?.split(",")[2]?.trim().split(" ")[0],
+          zipCode: address?.match(/\b\d{5}\b/)?.[0],
+        },
       });
-      const lines: RehabLine[] = items.map(item => ({ ...item, id: uid() }));
-      const updated: Deal = { ...deal, rehab: [...deal.rehab, ...lines] };
+      const lines: RehabLine[] = items.map(item => ({ ...item, id: uid(), checkedAt }));
+      const updated: Deal = { ...deal, rehab: [...deal.rehab.filter(l => l.store === "Estimate" && !l.checkedAt), ...lines] };
       onChange(updated);
       await onSave(updated);
     } catch (e) {

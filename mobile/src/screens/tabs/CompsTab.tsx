@@ -35,9 +35,29 @@ export function CompsTab({ deal, onChange, onSave, api }: Props) {
     setAnalyzing(true); setError(null);
     try {
       const analysis = await api.compAnalysis({
-        dealId: deal.id,
-        subjectProperty: deal.property,
-        comps: deal.comps.filter(c => c.included),
+        property: deal.property,
+        avm: deal.avm,
+        comps: deal.comps.filter(c => c.included).map(c => ({
+          address: c.formattedAddress,
+          price: c.price,
+          status: c.status,
+          squareFootage: c.squareFootage,
+          bedrooms: c.bedrooms,
+          bathrooms: c.bathrooms,
+          yearBuilt: c.yearBuilt,
+          distanceMiles: c.distance,
+          listedDate: c.listedDate,
+          removedDate: c.removedDate,
+          daysOnMarket: c.daysOnMarket,
+        })),
+        condition: deal.photoAnalysis
+          ? {
+              conditionLabel: deal.photoAnalysis.conditionLabel,
+              overallCondition: deal.photoAnalysis.overallCondition,
+              summary: deal.photoAnalysis.summary,
+            }
+          : null,
+        plannedWork: deal.workItems.map(w => w.task),
       });
       const updated: Deal = { ...deal, compAnalysis: analysis };
       onChange(updated);
