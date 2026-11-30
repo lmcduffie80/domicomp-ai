@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { useAuth, useOrganization } from "@clerk/react";
 import { SignInScreen } from "@/screens/SignInScreen";
+import { SignUpScreen } from "@/screens/SignUpScreen";
 import { OrgPickerScreen } from "@/screens/OrgPickerScreen";
 import { DealScreen } from "@/screens/DealScreen";
 
 export default function App() {
-  const { isLoaded, isSignedIn } = useAuth();
+  // Clerk forces organization selection, so a new account's session stays "pending" until it
+  // creates or picks a company; treat that as signed in so OrgPickerScreen can finish the task.
+  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { organization } = useOrganization();
+  const [authScreen, setAuthScreen] = useState<{ mode: "signIn" | "signUp"; email: string }>({ mode: "signIn", email: "" });
 
   if (!isLoaded) {
     return (
@@ -15,7 +20,13 @@ export default function App() {
     );
   }
 
-  if (!isSignedIn) return <SignInScreen />;
+  if (!isSignedIn) {
+    return authScreen.mode === "signUp" ? (
+      <SignUpScreen key="signUp" initialEmail={authScreen.email} onSignIn={email => setAuthScreen({ mode: "signIn", email })} />
+    ) : (
+      <SignInScreen key="signIn" initialEmail={authScreen.email} onCreateAccount={email => setAuthScreen({ mode: "signUp", email })} />
+    );
+  }
   if (!organization) return <OrgPickerScreen />;
   return <DealScreen />;
 }

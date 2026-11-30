@@ -3,7 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import { deleteAccount } from "@/lib/account-deletion";
 
 export async function DELETE() {
-  const { userId } = await auth();
+  // Accounts that haven't created a company yet have a "pending" session and must still be able to delete themselves.
+  const { userId } = await auth({ treatPendingAsSignedOut: false });
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {

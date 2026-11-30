@@ -13,6 +13,9 @@ const isPublicRoute = createRouteMatcher([
   "/api/webhooks(.*)",
 ]);
 
+// Routes that check auth themselves because they must also accept pending sessions
+const isSelfAuthRoute = createRouteMatcher(["/api/account"]);
+
 // Allow requests from the Capacitor iOS/Android native apps
 const MOBILE_ORIGINS = ["capacitor://localhost", "ionic://localhost", "http://localhost"];
 
@@ -35,7 +38,7 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
     return new NextResponse(null, { status: 204, headers: cors });
   }
 
-  if (!isPublicRoute(req)) {
+  if (!isPublicRoute(req) && !isSelfAuthRoute(req)) {
     await auth.protect({
       unauthenticatedUrl: new URL("/sign-in", req.url).toString(),
     });
