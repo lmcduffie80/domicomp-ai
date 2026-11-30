@@ -26,7 +26,8 @@ export default function SupportPage() {
           <h2 className="text-lg font-semibold text-slate-900 mb-2">Signing in</h2>
           <p>
             Enter your email address, then your password. If you don&rsquo;t have a password, choose
-            &ldquo;Email me a code instead&rdquo; and enter the 6-digit code we send you. New accounts can be created at{" "}
+            &ldquo;Email me a code instead&rdquo; and enter the 6-digit code we send you. New users can tap
+            &ldquo;Create an account&rdquo; in the app or sign up at{" "}
             <Link href="/sign-up" className="text-green-700 underline">domicomp-ai.com/sign-up</Link>.
           </p>
         </div>
