@@ -1,4 +1,4 @@
-import { integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const deals = pgTable("deals", {
   id: text("id").primaryKey(),
@@ -29,4 +29,17 @@ export const usageMonthly = pgTable(
     lookups: integer("lookups").notNull().default(0),
   },
   (t) => [uniqueIndex("usage_org_month").on(t.orgId, t.yearMonth)],
+);
+
+/** One row per public website page view. `visitorId` is a daily-rotating hash, never an IP. */
+export const pageViews = pgTable(
+  "page_views",
+  {
+    id: text("id").primaryKey(),
+    path: text("path").notNull(),
+    source: text("source"),
+    visitorId: text("visitor_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("page_views_created_at").on(t.createdAt)],
 );

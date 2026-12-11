@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-16 text-slate-700">
       <h1 className="text-3xl font-bold text-slate-900 mb-2">Privacy Policy</h1>
-      <p className="text-sm text-slate-400 mb-10">Last updated: November 24, 2026</p>
+      <p className="text-sm text-slate-400 mb-10">Last updated: December 10, 2026</p>
 
       <section className="space-y-8 text-sm leading-relaxed">
         <div>
@@ -28,6 +28,7 @@ export default function PrivacyPage() {
             <li><strong>Property Photos:</strong> Images you capture or upload for AI-powered condition analysis.</li>
             <li><strong>Payment Information:</strong> Subscription billing is handled securely by Stripe. We do not store credit card numbers.</li>
             <li><strong>Usage Data:</strong> App interactions, feature usage, and device information for improving the Service.</li>
+            <li><strong>Website Visits:</strong> When you visit our public website pages, we count the page viewed and the site that referred you. We do not use cookies for this, and we do not store your IP address; visits are grouped using a code that changes daily and cannot identify you.</li>
           </ul>
         </div>
 

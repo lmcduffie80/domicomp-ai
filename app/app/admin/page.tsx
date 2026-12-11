@@ -9,6 +9,8 @@ import { subscriptionStatus, type OrgBillingMeta } from "@/lib/subscription-stat
 import { stripe, PRICES } from "@/lib/stripe";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { AdminOrgsTable } from "@/components/admin-orgs-table";
+import { AdminTraffic } from "@/components/admin-traffic";
+import { getTrafficStats } from "@/lib/analytics";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { BrandMark } from "@/components/brand";
@@ -56,7 +58,7 @@ export default async function AdminPage() {
   const db = getDb();
   const ym = yearMonth();
 
-  const [orgs, dealCounts, usageRows, prices] = await Promise.all([
+  const [orgs, dealCounts, usageRows, prices, traffic] = await Promise.all([
     listAllOrgs(),
     db
       .select({ orgId: deals.orgId, count: sql<number>`cast(count(*) as int)` })
@@ -67,6 +69,10 @@ export default async function AdminPage() {
       .from(usageMonthly)
       .where(sql`${usageMonthly.yearMonth} = ${ym}`),
     monthlyPrices(),
+    getTrafficStats().catch((e) => {
+      console.error("Admin: could not load website traffic", e);
+      return null;
+    }),
   ]);
   const dealMap = Object.fromEntries(dealCounts.map((r) => [r.orgId, r.count]));
   const usageMap = Object.fromEntries(usageRows.map((r) => [r.orgId, r.lookups]));
@@ -156,6 +162,9 @@ export default async function AdminPage() {
             </div>
           ))}
         </div>
+
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Website traffic</h2>
+        <AdminTraffic stats={traffic} />
 
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
           Organizations
