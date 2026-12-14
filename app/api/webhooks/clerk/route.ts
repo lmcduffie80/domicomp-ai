@@ -1,6 +1,7 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { NextRequest } from "next/server";
 import { forwardClerkEmail, sendWelcomeEmail } from "@/lib/email";
+import { applyPendingTrial } from "@/lib/trial-invites";
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,6 +17,12 @@ export async function POST(req: NextRequest) {
         if (result.error) console.error("[clerk-webhook] welcome email error", result.error);
         else console.info("[clerk-webhook] welcome email sent", result.data?.id);
       }
+    }
+
+    // Start an admin-invited extended trial on the invitee's first workspace.
+    if (evt.type === "organization.created" && evt.data.created_by) {
+      const endsAt = await applyPendingTrial(evt.data.id, evt.data.created_by, evt.data.created_at);
+      if (endsAt) console.info("[clerk-webhook] invited trial applied", evt.data.id, new Date(endsAt).toISOString());
     }
 
     // Forward every email Clerk generates through Resend so they arrive from

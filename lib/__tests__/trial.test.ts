@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TRIAL_LAUNCH_MS, isTrialActive, trialDaysLeft, trialEndsAt } from "@/lib/trial";
+import { TRIAL_LAUNCH_MS, addMonths, isTrialActive, trialDaysLeft, trialEndsAt } from "@/lib/trial";
 
 const DAY = 86_400_000;
 const created = TRIAL_LAUNCH_MS + 3 * DAY;
@@ -16,6 +16,28 @@ describe("trialEndsAt", () => {
   it("uses an explicit trialStartedAt override when present", () => {
     const start = TRIAL_LAUNCH_MS - 30 * DAY;
     expect(trialEndsAt(created, start)).toBe(start + 7 * DAY);
+  });
+
+  it("uses an admin-set end date over the standard window, even if it's shorter", () => {
+    const longer = created + 180 * DAY;
+    expect(trialEndsAt(created, null, longer)).toBe(longer);
+    expect(trialEndsAt(created, created - 30 * DAY, longer)).toBe(longer);
+    expect(trialEndsAt(created, null, created + DAY)).toBe(created + DAY);
+  });
+});
+
+describe("addMonths", () => {
+  it("lands on the same calendar day", () => {
+    expect(addMonths(Date.UTC(2026, 11, 14, 14, 21), 6)).toBe(Date.UTC(2027, 5, 14, 14, 21));
+  });
+
+  it("rolls over the year", () => {
+    expect(addMonths(Date.UTC(2026, 10, 1), 12)).toBe(Date.UTC(2027, 10, 1));
+  });
+
+  it("clamps to the end of shorter months", () => {
+    expect(addMonths(Date.UTC(2026, 7, 31), 6)).toBe(Date.UTC(2027, 1, 28));
+    expect(addMonths(Date.UTC(2027, 7, 31), 6)).toBe(Date.UTC(2028, 1, 29));
   });
 });
 

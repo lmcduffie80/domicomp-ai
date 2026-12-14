@@ -31,4 +31,23 @@ describe("subscriptionStatus", () => {
   it("returns when the trial ends", () => {
     expect(subscriptionStatus({}, created).trialEndsAt).toBe(created + TRIAL_DAYS * DAY);
   });
+
+  describe("with an admin-extended trial", () => {
+    const override = created + 180 * DAY;
+
+    it("stays on trial until the custom end date, then expires", () => {
+      expect(subscriptionStatus({ trialEndsAtOverride: override }, created, afterTrial)).toEqual({
+        status: "trial",
+        trialEndsAt: override,
+      });
+      expect(subscriptionStatus({ trialEndsAtOverride: override }, created, override).status).toBe("expired");
+    });
+
+    it("is outranked by comps and paid plans", () => {
+      expect(subscriptionStatus({ trialEndsAtOverride: override, comped: true }, created, afterTrial).status).toBe("founder");
+      expect(
+        subscriptionStatus({ trialEndsAtOverride: override, stripePlan: "pro", stripeStatus: "active" }, created, afterTrial).status,
+      ).toBe("pro");
+    });
+  });
 });

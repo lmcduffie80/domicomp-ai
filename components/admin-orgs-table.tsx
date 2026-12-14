@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Check, Users } from "lucide-react";
+import { Building2, CalendarClock, Check, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import type { SubscriptionStatus } from "@/lib/subscription-status";
 
 type OrgRow = {
@@ -12,6 +13,7 @@ type OrgRow = {
   slug: string;
   status: SubscriptionStatus;
   trialEndsAt: number;
+  customTrial: boolean;
   members: number;
   deals: number;
   lookups: number;
@@ -38,6 +40,10 @@ const FILTERS: { id: "all" | "paid" | SubscriptionStatus; label: string }[] = [
   { id: "founder", label: "Founder" },
 ];
 
+type AdminResponse = { status: SubscriptionStatus; trialEndsAt?: number };
+
+const TRIAL_MONTHS = [1, 3, 6, 12];
+
 const fmtDate = (ms: number) =>
   new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -50,22 +56,32 @@ export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
     filter === "all" ? true : filter === "paid" ? r.status === "pro" || r.status === "team" : r.status === filter
   );
 
-  async function toggleComped(orgId: string) {
+  async function adminAction(orgId: string, body: Record<string, unknown>, patch: (json: AdminResponse) => Partial<OrgRow>) {
     setPending(orgId);
     try {
       const res = await fetch("/api/admin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "toggle_comped", orgId }),
+        body: JSON.stringify({ ...body, orgId }),
       });
       const json = await res.json();
       if (res.ok) {
-        setData((prev) => prev.map((r) => (r.id === orgId ? { ...r, status: json.status } : r)));
+        setData((prev) => prev.map((r) => (r.id === orgId ? { ...r, ...patch(json) } : r)));
       }
     } finally {
       setPending(null);
     }
   }
+
+  const toggleComped = (orgId: string) =>
+    adminAction(orgId, { action: "toggle_comped" }, (json) => ({ status: json.status }));
+
+  const setTrial = (orgId: string, months: number | null) =>
+    adminAction(orgId, { action: "set_trial", months }, (json) => ({
+      status: json.status,
+      trialEndsAt: json.trialEndsAt!,
+      customTrial: months !== null,
+    }));
 
   return (
     <div className="space-y-3">
@@ -127,6 +143,7 @@ export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
                     {(org.status === "trial" || org.status === "expired") && (
                       <p className="mt-1 text-xs text-muted-foreground">
                         {org.status === "trial" ? "Ends" : "Ended"} {fmtDate(org.trialEndsAt)}
+                        {org.customTrial && " · custom"}
                       </p>
                     )}
                   </td>
@@ -147,7 +164,24 @@ export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
 
                   <td className="px-4 py-3 text-muted-foreground">{fmtDate(org.createdAt)}</td>
 
-                  <td className="px-4 py-3 text-right">
+                  <td className="flex items-center justify-end gap-2 px-4 py-3">
+                    <Select<string>
+                      value={null}
+                      disabled={pending === org.id}
+                      onValueChange={(v) => v && setTrial(org.id, v === "reset" ? null : Number(v))}
+                    >
+                      <SelectTrigger size="sm" className="text-xs">
+                        <CalendarClock className="size-3" /> Extend trial
+                      </SelectTrigger>
+                      <SelectContent alignItemWithTrigger={false} align="end">
+                        {TRIAL_MONTHS.map((m) => (
+                          <SelectItem key={m} value={String(m)}>
+                            {m} {m === 1 ? "month" : "months"} from today
+                          </SelectItem>
+                        ))}
+                        {org.customTrial && <SelectItem value="reset">Reset to standard trial</SelectItem>}
+                      </SelectContent>
+                    </Select>
                     <Button
                       size="sm"
                       variant={comped ? "secondary" : "outline"}

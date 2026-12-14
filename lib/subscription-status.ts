@@ -8,6 +8,7 @@ export type OrgBillingMeta = {
   stripePlan?: string | null;
   stripeStatus?: string | null;
   trialStartedAt?: number;
+  trialEndsAtOverride?: number | null;
 };
 
 /** Mirrors the precedence in `getOrgAccess`, minus Clerk Billing which can't be checked per-org from here. */
@@ -16,7 +17,7 @@ export function subscriptionStatus(
   orgCreatedAt: number,
   now = Date.now(),
 ): { status: SubscriptionStatus; trialEndsAt: number } {
-  const endsAt = trialEndsAt(orgCreatedAt, meta.trialStartedAt);
+  const endsAt = trialEndsAt(orgCreatedAt, meta.trialStartedAt, meta.trialEndsAtOverride);
   const result = (status: SubscriptionStatus) => ({ status, trialEndsAt: endsAt });
 
   if (meta.comped || meta.founder) return result("founder");

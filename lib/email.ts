@@ -177,6 +177,76 @@ export async function sendOrgInviteEmail({ to, inviterName, orgName, inviteUrl }
   });
 }
 
+export type TrialInviteEmailOptions = {
+  to: string;
+  months: number;
+  inviteUrl: string;
+};
+
+/** Builds the HTML for a direct invite to sign up with an extended free trial. */
+export function buildTrialInviteHtml({ months, inviteUrl }: Omit<TrialInviteEmailOptions, "to">) {
+  const year = new Date().getFullYear();
+  const duration = `${months} ${months === 1 ? "month" : "months"}`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Your ${duration} of DomiComp AI</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:48px 16px">
+<tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
+
+  <!-- Header -->
+  <tr><td style="background:#0d1f17;border-radius:16px 16px 0 0;padding:28px 36px 24px">
+    <p style="margin:0;font-size:17px;font-weight:700;color:#ffffff">DomiComp AI</p>
+    <p style="margin:2px 0 0;font-size:11px;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.4px">Powered by Agrovus, LLC</p>
+  </td></tr>
+
+  <!-- Body -->
+  <tr><td style="background:#ffffff;padding:36px 36px 28px">
+    <p style="margin:0 0 6px;font-size:12px;font-weight:600;color:#0f6b4f;letter-spacing:0.5px;text-transform:uppercase">You're invited</p>
+    <h1 style="margin:0 0 14px;font-size:26px;font-weight:700;color:#0f172a;line-height:1.25;letter-spacing:-0.5px">
+      ${duration} of DomiComp AI, on us
+    </h1>
+    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#475569">
+      We'd love for you to try DomiComp AI: neighborhood comps, AI photo walkthroughs, and instant rehab
+      budgets in one place. Create your account, name your workspace, and you'll have full access for
+      <strong style="color:#0f172a">${duration}</strong>. No credit card needed.
+    </p>
+    <a href="${inviteUrl}" style="display:inline-block;background:#0f6b4f;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:16px 32px;border-radius:10px">
+      Create your account &rarr;
+    </a>
+    <p style="margin:14px 0 0;font-size:12px;color:#94a3b8">Your ${duration} start when you set up your workspace.</p>
+  </td></tr>
+
+  <!-- Link fallback -->
+  <tr><td style="background:#ffffff;padding:24px 36px;border-top:1px solid #f1f5f9">
+    <p style="margin:0 0 6px;font-size:12px;color:#94a3b8">Button not working? Paste this link into your browser:</p>
+    <a href="${inviteUrl}" style="font-size:12px;color:#0f6b4f;word-break:break-all;text-decoration:underline">${inviteUrl}</a>
+  </td></tr>
+
+  <!-- Footer -->
+  <tr><td style="background:#f8fafc;border-radius:0 0 16px 16px;padding:20px 36px;border-top:1px solid #e2e8f0">
+    <p style="margin:0;font-size:11px;color:#94a3b8;line-height:1.6">
+      If you weren't expecting this invitation, you can safely ignore this email.<br/>
+      © ${year} Agrovus, LLC · DomiComp AI
+    </p>
+  </td></tr>
+
+</table></td></tr></table>
+</body></html>`;
+}
+
+export async function sendTrialInviteEmail({ to, months, inviteUrl }: TrialInviteEmailOptions) {
+  return resendClient().emails.send({
+    from: `DomiComp AI <${FROM_ADDRESS}>`,
+    replyTo: REPLY_TO,
+    to,
+    subject: `You're invited: ${months} ${months === 1 ? "month" : "months"} of DomiComp AI, free`,
+    html: buildTrialInviteHtml({ months, inviteUrl }),
+  });
+}
+
 /** Sends a welcome email when a new user creates their account. */
 export async function sendWelcomeEmail({ to, firstName }: { to: string; firstName?: string | null }) {
   const resend = resendClient();

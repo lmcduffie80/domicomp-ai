@@ -2,6 +2,7 @@ import "server-only";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { isTrialActive, trialEndsAt } from "@/lib/trial";
+import { applyPendingTrial } from "@/lib/trial-invites";
 
 export type PlanKey = "pro" | "team" | "founder" | "trial";
 
@@ -36,6 +37,7 @@ export async function getOrgAccess(orgId: string): Promise<OrgAccess> {
     stripePlan?: string;
     stripeStatus?: string;
     trialStartedAt?: number;
+    trialEndsAtOverride?: number | null;
   };
 
   // 1. Comped / founder override — always wins
@@ -52,10 +54,19 @@ export async function getOrgAccess(orgId: string): Promise<OrgAccess> {
   if (has({ plan: "team" })) return { ok: true, entitlements: paid("team") };
   if (has({ plan: "pro" })) return { ok: true, entitlements: paid("pro") };
 
-  // 4. Free trial, counted from org creation
-  const endsAt = trialEndsAt(org.createdAt, meta.trialStartedAt);
+  // 4. Free trial, counted from org creation unless an admin set an explicit end date
+  const endsAt = trialEndsAt(org.createdAt, meta.trialStartedAt, meta.trialEndsAtOverride);
   if (isTrialActive(endsAt)) {
     return { ok: true, entitlements: { plan: "trial", ...PLANS.trial, comped: false, trialEndsAt: endsAt } };
+  }
+
+  // Fallback for an invited trial the `organization.created` webhook didn't apply. Only checked once
+  // the standard trial is over, so active trials never pay for the extra lookup.
+  if (meta.trialEndsAtOverride == null && org.createdBy) {
+    const invitedEndsAt = await applyPendingTrial(org.id, org.createdBy, org.createdAt);
+    if (invitedEndsAt && isTrialActive(invitedEndsAt)) {
+      return { ok: true, entitlements: { plan: "trial", ...PLANS.trial, comped: false, trialEndsAt: invitedEndsAt } };
+    }
   }
 
   // 5. Local dev bypass

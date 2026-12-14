@@ -10,6 +10,8 @@ import { stripe, PRICES } from "@/lib/stripe";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { AdminOrgsTable } from "@/components/admin-orgs-table";
 import { AdminTraffic } from "@/components/admin-traffic";
+import { AdminTrialInvites } from "@/components/admin-trial-invites";
+import { listPendingTrialInvites } from "@/lib/trial-invites";
 import { getTrafficStats } from "@/lib/analytics";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -58,7 +60,7 @@ export default async function AdminPage() {
   const db = getDb();
   const ym = yearMonth();
 
-  const [orgs, dealCounts, usageRows, prices, traffic] = await Promise.all([
+  const [orgs, dealCounts, usageRows, prices, traffic, trialInvites] = await Promise.all([
     listAllOrgs(),
     db
       .select({ orgId: deals.orgId, count: sql<number>`cast(count(*) as int)` })
@@ -72,6 +74,10 @@ export default async function AdminPage() {
     getTrafficStats().catch((e) => {
       console.error("Admin: could not load website traffic", e);
       return null;
+    }),
+    listPendingTrialInvites().catch((e) => {
+      console.error("Admin: could not load trial invites", e);
+      return [];
     }),
   ]);
   const dealMap = Object.fromEntries(dealCounts.map((r) => [r.orgId, r.count]));
@@ -88,13 +94,15 @@ export default async function AdminPage() {
 
   const rows = orgs
     .map((o) => {
-      const { status, trialEndsAt } = subscriptionStatus((o.publicMetadata ?? {}) as OrgBillingMeta, o.createdAt);
+      const meta = (o.publicMetadata ?? {}) as OrgBillingMeta;
+      const { status, trialEndsAt } = subscriptionStatus(meta, o.createdAt);
       return {
         id: o.id,
         name: o.name,
         slug: o.slug ?? "",
         status,
         trialEndsAt,
+        customTrial: meta.trialEndsAtOverride != null,
         members: memberMap[o.id] ?? 0,
         deals: dealMap[o.id] ?? 0,
         lookups: usageMap[o.id] ?? 0,
@@ -114,7 +122,7 @@ export default async function AdminPage() {
   const subscriptionStats = [
     { label: "Paid subscriptions", value: pro + team, hint: `${pro} Pro · ${team} Team` },
     { label: "Est. monthly revenue", value: mrr == null ? "—" : usd(mrr), hint: mrr == null ? "Stripe prices unavailable" : "From active Stripe plans" },
-    { label: "Active trials", value: count("trial"), hint: `${TRIAL_DAYS}-day trial` },
+    { label: "Active trials", value: count("trial"), hint: `${TRIAL_DAYS}-day trial unless extended` },
     { label: "Trials expired", value: count("expired"), hint: "Never subscribed" },
     { label: "Canceled / past due", value: count("canceled") + count("past_due"), hint: `${count("canceled")} canceled · ${count("past_due")} past due` },
     { label: "Comped (founder)", value: count("founder"), hint: "Free access" },
@@ -165,6 +173,11 @@ export default async function AdminPage() {
 
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Website traffic</h2>
         <AdminTraffic stats={traffic} />
+
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+          Invite with a free trial
+        </h2>
+        <AdminTrialInvites invites={trialInvites} />
 
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
           Organizations
