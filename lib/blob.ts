@@ -16,6 +16,7 @@ export async function uploadPhotoDataUrl(orgId: string, dealId: string, dataUrl:
 
   const blob = await put(pathname, buffer, {
     access: "public",
+    addRandomSuffix: true,
     contentType: mediaType,
     token: process.env.BLOB_READ_WRITE_TOKEN,
   });

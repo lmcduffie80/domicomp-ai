@@ -5,6 +5,7 @@ import { SignUpScreen } from "@/screens/SignUpScreen";
 import { OrgPickerScreen } from "@/screens/OrgPickerScreen";
 import { DealScreen } from "@/screens/DealScreen";
 import { AiConsentProvider } from "@/components/AiConsentProvider";
+import { IdleSignOut } from "@/components/IdleSignOut";
 
 export default function App() {
   // Clerk forces organization selection, so a new account's session stays "pending" until it
@@ -33,10 +34,16 @@ export default function App() {
       <SignInScreen key="signIn" initialEmail={authScreen.email} onCreateAccount={email => setAuthScreen({ mode: "signUp", email })} />
     );
   }
-  if (!organization) return <OrgPickerScreen />;
   return (
-    <AiConsentProvider>
-      <DealScreen />
-    </AiConsentProvider>
+    <>
+      <IdleSignOut />
+      {organization ? (
+        <AiConsentProvider>
+          <DealScreen />
+        </AiConsentProvider>
+      ) : (
+        <OrgPickerScreen />
+      )}
+    </>
   );
 }

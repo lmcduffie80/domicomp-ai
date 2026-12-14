@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { PageViewTracker } from "@/components/page-view-tracker";
+import { IdleSignOut } from "@/components/idle-sign-out";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,6 +37,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/">
           {children}
           <Toaster position="top-center" richColors />
+          <Suspense fallback={null}>
+            <IdleSignOut />
+          </Suspense>
         </ClerkProvider>
         <Suspense fallback={null}>
           <PageViewTracker />

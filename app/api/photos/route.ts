@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { uploadPhotoDataUrl } from "@/lib/blob";
-import { addPhoto, removePhoto } from "@/lib/deals";
+import { addPhoto, dealExists, removePhoto } from "@/lib/deals";
 import { requireApiAccess } from "@/lib/require-api";
 
 const postSchema = z.object({
@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   const parsed = postSchema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid photo payload" }, { status: 400 });
   const { dealId, room, dataUrl } = parsed.data;
+  if (!(await dealExists(access.orgId, dealId))) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
   const url = await uploadPhotoDataUrl(access.orgId, dealId, dataUrl);
   const photo = await addPhoto(access.orgId, dealId, room, url);
   return NextResponse.json({ photo });

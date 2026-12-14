@@ -59,7 +59,10 @@ export async function getDeal(orgId: string, id: string): Promise<Deal | null> {
     .where(and(eq(deals.orgId, orgId), eq(deals.id, id)))
     .limit(1);
   if (!rows[0]) return null;
-  const photoRows = await db.select().from(photos).where(eq(photos.dealId, id));
+  const photoRows = await db
+    .select()
+    .from(photos)
+    .where(and(eq(photos.orgId, orgId), eq(photos.dealId, id)));
   return fromRow(
     rows[0],
     photoRows.map((p) => ({ id: p.id, room: p.room, createdAt: p.createdAt.getTime() })),
@@ -113,7 +116,18 @@ async function deleteDealPhotoFiles(orgId: string, dealId: string) {
   } while (cursor);
 }
 
+export async function dealExists(orgId: string, dealId: string) {
+  const db = getDb();
+  const rows = await db
+    .select({ id: deals.id })
+    .from(deals)
+    .where(and(eq(deals.orgId, orgId), eq(deals.id, dealId)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function addPhoto(orgId: string, dealId: string, room: string, url: string) {
+  if (!(await dealExists(orgId, dealId))) throw new Error("Deal not found");
   const db = getDb();
   const id = uid();
   const createdAt = new Date();
