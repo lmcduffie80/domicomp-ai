@@ -24,11 +24,28 @@ function writeLastActive(sessionId: string) {
 export function IdleSignOut() {
   const { isSignedIn, sessionId, signOut } = useAuth();
   if (!isSignedIn || !sessionId) return null;
-  return <IdleTimer sessionId={sessionId} onExpire={() => signOut({ redirectUrl: "/sign-in" })} />;
+  return (
+    <IdleTimer
+      sessionId={sessionId}
+      onExpire={async () => {
+        // If Clerk can't reach its servers (e.g. the computer just woke up), the session survives;
+        // reloading /sign-in retries, because the stale timestamp signs this session out again on load.
+        const fallback = setTimeout(() => window.location.replace("/sign-in"), 10_000);
+        try {
+          await signOut({ redirectUrl: "/sign-in" });
+        } catch {
+          window.location.replace("/sign-in");
+        } finally {
+          clearTimeout(fallback);
+        }
+      }}
+    />
+  );
 }
 
 export function IdleTimer({ sessionId, onExpire }: { sessionId: string; onExpire: () => void }) {
   const [warning, setWarning] = useState(false);
+  const [expired, setExpired] = useState(false);
   const onExpireRef = useRef(onExpire);
   useEffect(() => {
     onExpireRef.current = onExpire;
@@ -38,8 +55,9 @@ export function IdleTimer({ sessionId, onExpire }: { sessionId: string; onExpire
     if (readLastActive(sessionId) === null) writeLastActive(sessionId);
 
     let lastWrite = 0;
+    let expiring = false;
     const onActivity = () => {
-      if (Date.now() - lastWrite < 5_000) return;
+      if (expiring || Date.now() - lastWrite < 5_000) return;
       lastWrite = Date.now();
       writeLastActive(sessionId);
       setWarning(false);
@@ -49,7 +67,10 @@ export function IdleTimer({ sessionId, onExpire }: { sessionId: string; onExpire
       const last = readLastActive(sessionId) ?? Date.now();
       const idle = Date.now() - last;
       if (idle >= IDLE_MS) {
-        localStorage.removeItem(STORAGE_KEY);
+        if (expiring) return;
+        expiring = true;
+        setWarning(false);
+        setExpired(true);
         onExpireRef.current();
       } else {
         setWarning(idle >= IDLE_MS - WARN_MS);
@@ -70,6 +91,13 @@ export function IdleTimer({ sessionId, onExpire }: { sessionId: string; onExpire
     };
   }, [sessionId]);
 
+  if (expired) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background" role="status">
+        <p className="text-sm text-muted-foreground">Signing you out…</p>
+      </div>
+    );
+  }
   if (!warning) return null;
 
   return (

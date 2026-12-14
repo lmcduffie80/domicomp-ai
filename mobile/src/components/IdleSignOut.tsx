@@ -25,14 +25,16 @@ export function IdleSignOut() {
   const { sessionId } = useAuth({ treatPendingAsSignedOut: false });
   const { signOut } = useClerk();
   const [warning, setWarning] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   useEffect(() => {
     if (!sessionId) return;
     if (readLastActive(sessionId) === null) writeLastActive(sessionId);
 
     let lastWrite = 0;
+    let expiring = false;
     const onActivity = () => {
-      if (Date.now() - lastWrite < 5_000) return;
+      if (expiring || Date.now() - lastWrite < 5_000) return;
       lastWrite = Date.now();
       writeLastActive(sessionId);
       setWarning(false);
@@ -42,8 +44,14 @@ export function IdleSignOut() {
       const last = readLastActive(sessionId) ?? Date.now();
       const idle = Date.now() - last;
       if (idle >= IDLE_MS) {
-        localStorage.removeItem(STORAGE_KEY);
-        void signOut();
+        if (expiring) return;
+        expiring = true;
+        setWarning(false);
+        setExpired(true);
+        // Offline sign-outs fail; the next check retries. The stale timestamp also signs out again on relaunch.
+        signOut().catch(() => {
+          expiring = false;
+        });
       } else {
         setWarning(idle >= IDLE_MS - WARN_MS);
       }
@@ -63,6 +71,13 @@ export function IdleSignOut() {
     };
   }, [sessionId, signOut]);
 
+  if (expired) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0d1f17]" role="status">
+        <p className="text-sm text-emerald-200">Signing you out…</p>
+      </div>
+    );
+  }
   if (!warning) return null;
 
   return (
