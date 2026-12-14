@@ -142,5 +142,11 @@ export async function listPhotoUrls(orgId: string, dealId: string) {
 
 export async function removePhoto(orgId: string, photoId: string) {
   const db = getDb();
-  await db.delete(photos).where(and(eq(photos.orgId, orgId), eq(photos.id, photoId)));
+  const removed = await db
+    .delete(photos)
+    .where(and(eq(photos.orgId, orgId), eq(photos.id, photoId)))
+    .returning({ url: photos.url });
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  const urls = removed.map((p) => p.url).filter((u) => u.startsWith("https://"));
+  if (token && urls.length) await del(urls, { token });
 }
