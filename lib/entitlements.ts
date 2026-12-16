@@ -15,7 +15,7 @@ export type Entitlements = {
   trialEndsAt: number | null;
 };
 
-const PLANS: Record<PlanKey, Omit<Entitlements, "comped" | "plan" | "trialEndsAt">> = {
+export const PLANS: Record<PlanKey, Omit<Entitlements, "comped" | "plan" | "trialEndsAt">> = {
   pro: { seats: 3, lookupsPerMonth: 40 },
   team: { seats: 10, lookupsPerMonth: 150 },
   founder: { seats: 10, lookupsPerMonth: 150 },

@@ -26,7 +26,7 @@ export function emptyDeal(_orgId?: string): Deal {
   };
 }
 
-function fromRow(row: typeof deals.$inferSelect, photoMeta: PhotoMeta[]): Deal {
+export function fromRow(row: typeof deals.$inferSelect, photoMeta: PhotoMeta[]): Deal {
   const payload = row.payload as Omit<Deal, "id" | "address" | "createdAt" | "updatedAt" | "photos">;
   return {
     id: row.id,

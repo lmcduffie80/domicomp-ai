@@ -12,6 +12,10 @@ import { AdminOrgsTable } from "@/components/admin-orgs-table";
 import { AdminTraffic } from "@/components/admin-traffic";
 import { AdminTrialInvites } from "@/components/admin-trial-invites";
 import { listPendingTrialInvites } from "@/lib/trial-invites";
+import { AdminLookupsTable } from "@/components/admin-lookups-table";
+import { SectionTitle } from "@/components/admin-header";
+import { listLookups } from "@/lib/lookup-log";
+import { toLookupRows } from "@/lib/admin-data";
 import { getTrafficStats } from "@/lib/analytics";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -60,7 +64,7 @@ export default async function AdminPage() {
   const db = getDb();
   const ym = yearMonth();
 
-  const [orgs, dealCounts, usageRows, prices, traffic, trialInvites] = await Promise.all([
+  const [orgs, dealCounts, usageRows, prices, traffic, trialInvites, recentLookups] = await Promise.all([
     listAllOrgs(),
     db
       .select({ orgId: deals.orgId, count: sql<number>`cast(count(*) as int)` })
@@ -79,7 +83,13 @@ export default async function AdminPage() {
       console.error("Admin: could not load trial invites", e);
       return [];
     }),
+    listLookups({ limit: 100 }).catch((e) => {
+      console.error("Admin: could not load property lookups", e);
+      return [];
+    }),
   ]);
+  const orgNames = Object.fromEntries(orgs.map((o) => [o.id, o.name]));
+  const lookupRows = await toLookupRows(recentLookups, orgNames);
   const dealMap = Object.fromEntries(dealCounts.map((r) => [r.orgId, r.count]));
   const usageMap = Object.fromEntries(usageRows.map((r) => [r.orgId, r.lookups]));
 
@@ -183,6 +193,11 @@ export default async function AdminPage() {
           Organizations
         </h2>
         <AdminOrgsTable rows={rows} />
+
+        <div className="mt-8">
+          <SectionTitle>Recent property lookups</SectionTitle>
+          <AdminLookupsTable rows={lookupRows} showOrg />
+        </div>
       </main>
     </div>
   );

@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const deals = pgTable("deals", {
   id: text("id").primaryKey(),
@@ -29,6 +29,24 @@ export const usageMonthly = pgTable(
     lookups: integer("lookups").notNull().default(0),
   },
   (t) => [uniqueIndex("usage_org_month").on(t.orgId, t.yearMonth)],
+);
+
+/** One row per property lookup attempt, successful or not, for admin troubleshooting. */
+export const propertyLookups = pgTable(
+  "property_lookups",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull(),
+    userId: text("user_id").notNull(),
+    address: text("address").notNull(),
+    ok: boolean("ok").notNull(),
+    error: text("error"),
+    compCount: integer("comp_count"),
+    avmPrice: integer("avm_price"),
+    durationMs: integer("duration_ms").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("property_lookups_org_created").on(t.orgId, t.createdAt), index("property_lookups_created").on(t.createdAt)],
 );
 
 /** One row per public website page view. `visitorId` is a daily-rotating hash, never an IP. */

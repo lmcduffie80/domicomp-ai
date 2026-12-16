@@ -3,7 +3,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { del, list } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { deals, usageMonthly } from "@/lib/db/schema";
+import { deals, propertyLookups, usageMonthly } from "@/lib/db/schema";
 import { stripe } from "@/lib/stripe";
 
 const BILLABLE_STATUSES = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
@@ -33,6 +33,7 @@ async function deleteOrganizationData(orgId: string) {
   const db = getDb();
   await db.delete(deals).where(eq(deals.orgId, orgId));
   await db.delete(usageMonthly).where(eq(usageMonthly.orgId, orgId));
+  await db.delete(propertyLookups).where(eq(propertyLookups.orgId, orgId));
   await clerk.organizations.deleteOrganization(orgId);
 }
 
@@ -50,5 +51,6 @@ export async function deleteAccount(userId: string) {
     if (totalCount <= 1) await deleteOrganizationData(orgId);
   }
 
+  await getDb().delete(propertyLookups).where(eq(propertyLookups.userId, userId));
   await clerk.users.deleteUser(userId);
 }
