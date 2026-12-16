@@ -11,7 +11,13 @@ import { money, num, postJson, shortDate } from "@/lib/format";
 import type { Avm, Comp, Deal, SubjectProperty } from "@/lib/schemas";
 import type { UpdateDeal } from "@/components/types";
 
-type LookupResult = { property: SubjectProperty | null; avm: Avm; comps: Comp[] };
+type LookupResult = {
+  property: SubjectProperty | null;
+  avm: Avm | null;
+  comps: Comp[];
+  search: { maxRadius: number; daysOld: number };
+  notice?: string;
+};
 
 export function PropertySearch({ deal, update, onLoaded }: { deal: Deal; update: UpdateDeal; onLoaded: () => void }) {
   const [address, setAddress] = useState(deal.address);
@@ -38,8 +44,12 @@ export function PropertySearch({ deal, update, onLoaded }: { deal: Deal; update:
         comps: [...res.comps, ...d.comps.filter((c) => c.manual)],
         compAnalysis: null,
       }));
-      toast.success(`Found ${res.comps.length} comps nearby`);
-      onLoaded();
+      setRadius(res.search.maxRadius);
+      setDaysOld(res.search.daysOld);
+      if (!res.avm) toast.warning(res.notice, { duration: 10_000 });
+      else if (res.notice) toast.success(`Found ${res.comps.length} comps`, { description: res.notice, duration: 8_000 });
+      else toast.success(`Found ${res.comps.length} comps nearby`);
+      if (res.avm) onLoaded();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Lookup failed");
     } finally {

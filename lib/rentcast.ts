@@ -55,20 +55,52 @@ export async function getProperty(address: string): Promise<SubjectProperty | nu
   }
 }
 
+export type CompSearch = { maxRadius: number; daysOld: number };
+
+/** The customer's search first, then progressively wider ones for areas with few recent sales. */
+export function compSearchSteps(start: CompSearch): CompSearch[] {
+  const candidates = [
+    start,
+    { maxRadius: Math.max(start.maxRadius, 5), daysOld: Math.max(start.daysOld, 365) },
+    { maxRadius: 10, daysOld: Math.max(start.daysOld, 730) },
+  ];
+  return candidates.filter((c, i) => {
+    const prev = candidates[i - 1];
+    return !prev || c.maxRadius > prev.maxRadius || c.daysOld > prev.daysOld;
+  });
+}
+
+export function isInsufficientComps(err: unknown) {
+  return err instanceof RentCastError && err.status === 400 && /not enough comparable/i.test(err.message);
+}
+
+export type ValueWithComps = {
+  avm: Avm | null;
+  subject: SubjectProperty | null;
+  comps: Comp[];
+  /** The search that produced the comps, or the widest one tried if none did. */
+  search: CompSearch;
+  widened: boolean;
+};
+
 export async function getValueWithComps(
   address: string,
-  opts: { maxRadius?: number; daysOld?: number; compCount?: number },
-): Promise<{ avm: Avm; subject: SubjectProperty | null; comps: Comp[] }> {
-  const data = await rentcast<RentCastAvmResponse>("/avm/value", {
-    address,
-    maxRadius: opts.maxRadius,
-    daysOld: opts.daysOld,
-    compCount: opts.compCount,
-  });
-
-  return {
-    avm: { price: data.price, priceRangeLow: data.priceRangeLow, priceRangeHigh: data.priceRangeHigh },
-    subject: data.subjectProperty ?? null,
-    comps: (data.comparables ?? []).map((c) => ({ ...c, included: true })),
-  };
+  opts: CompSearch & { compCount?: number },
+): Promise<ValueWithComps> {
+  const steps = compSearchSteps(opts);
+  for (const [i, search] of steps.entries()) {
+    try {
+      const data = await rentcast<RentCastAvmResponse>("/avm/value", { address, ...search, compCount: opts.compCount });
+      return {
+        avm: { price: data.price, priceRangeLow: data.priceRangeLow, priceRangeHigh: data.priceRangeHigh },
+        subject: data.subjectProperty ?? null,
+        comps: (data.comparables ?? []).map((c) => ({ ...c, included: true })),
+        search,
+        widened: i > 0,
+      };
+    } catch (err) {
+      if (!isInsufficientComps(err)) throw err;
+    }
+  }
+  return { avm: null, subject: null, comps: [], search: steps[steps.length - 1], widened: steps.length > 1 };
 }

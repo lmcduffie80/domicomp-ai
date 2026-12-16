@@ -15,17 +15,21 @@ export function PropertyTab({ deal, onChange, onSave, api }: Props) {
   const [address, setAddress] = useState(deal.address ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function handleSearch() {
     if (!address.trim()) return;
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
-      const { property, avm, comps } = await api.property(address.trim()) as {
+      const { property, avm, comps, notice } = await api.property(address.trim()) as {
         property: Deal["property"];
         avm: Deal["avm"];
         comps: Deal["comps"];
+        notice?: string;
       };
+      setNotice(notice ?? null);
       const updated: Deal = { ...deal, address: address.trim(), property, avm, comps: comps ?? [] };
       onChange(updated);
       await onSave(updated);
@@ -78,6 +82,11 @@ export function PropertyTab({ deal, onChange, onSave, api }: Props) {
       {error && (
         <div className="rounded-2xl bg-red-50 border border-red-100 px-4 py-3">
           <p className="text-xs text-red-600 font-medium">{error}</p>
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3">
+          <p className="text-xs text-amber-800 font-medium">{notice}</p>
         </div>
       )}
 
