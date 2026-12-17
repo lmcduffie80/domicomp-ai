@@ -111,7 +111,7 @@ const PLAN_FEATURES = [
   "Rehab pricing from Home Depot & Lowe's",
   "Comp ARV estimate + AI deal chat",
   "Team invite + shared organization",
-  "iOS + Android mobile app",
+  "iOS mobile app",
 ];
 
 export default function MarketingPage() {
@@ -295,7 +295,7 @@ export default function MarketingPage() {
         <div className="rounded-3xl bg-muted/40 border p-8 md:p-12 flex flex-col md:flex-row items-center gap-8">
           <div className="flex-1">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              <Zap className="size-3" /> Available on iOS &amp; Android
+              <Zap className="size-3" /> Available on iOS
             </div>
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Analyze deals from the driveway</h2>
             <p className="mt-3 text-muted-foreground">

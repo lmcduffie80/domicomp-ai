@@ -360,7 +360,7 @@ export async function sendSubscriptionConfirmedEmail({ to, firstName, plan, orgN
         <li>Rehab pricing from Home Depot &amp; Lowe's</li>
         <li>Comp ARV estimate + AI deal chat</li>
         <li>Team invite &amp; shared workspace</li>
-        <li>iOS + Android mobile app</li>
+        <li>iOS mobile app</li>
       </ul>
     </div>
     <a href="https://domicomp-ai.com/app" style="display:inline-block;background:#0f6b4f;color:#fff;text-decoration:none;font-size:15px;font-weight:700;padding:14px 28px;border-radius:10px">Open DomiComp AI →</a>
