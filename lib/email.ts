@@ -418,6 +418,7 @@ export async function forwardInboundEmail(emailId: string) {
   }
 
   const subject = email.subject || "(no subject)";
+  const label = email.to.some((a) => a.toLowerCase().includes("contact@")) ? "Contact" : "Support";
   const replyTo = email.reply_to?.[0] ?? email.from;
   const attachmentNames = email.attachments.map((a) => a.filename ?? "attachment");
   const header = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:16px">
@@ -434,10 +435,10 @@ export async function forwardInboundEmail(emailId: string) {
 
   return resend.emails.send(
     {
-      from: `DomiComp AI Support <${FROM_ADDRESS}>`,
+      from: `DomiComp AI ${label} <${FROM_ADDRESS}>`,
       to: SUPPORT_FORWARD_TO,
       replyTo,
-      subject: `[Support] ${subject}`,
+      subject: `[${label}] ${subject}`,
       html: header + body,
       text: `Received at ${email.to.join(", ")}\nFrom: ${email.from}\n\n${email.text ?? ""}`,
     },

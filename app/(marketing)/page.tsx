@@ -342,6 +342,7 @@ export default function MarketingPage() {
             <Link href="/pricing" className="hover:text-foreground transition-colors">Pricing</Link>
             <Link href="/sign-in" className="hover:text-foreground transition-colors">Sign in</Link>
             <Link href="/sign-up" className="hover:text-foreground transition-colors">Get started</Link>
+            <a href="mailto:contact@domicomp-ai.com" className="hover:text-foreground transition-colors">Contact us</a>
           </div>
           <p>© 2026 Agrovus, LLC. All rights reserved.</p>
         </div>

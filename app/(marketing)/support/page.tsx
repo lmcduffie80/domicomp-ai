@@ -20,6 +20,10 @@ export default function SupportPage() {
             and we&rsquo;ll reply within one business day. Please include the email address on your account and,
             if it&rsquo;s about a deal, the property address.
           </p>
+          <p className="mt-2">
+            For sales, partnerships, or general questions, email{" "}
+            <a href="mailto:contact@domicomp-ai.com" className="text-green-700 underline">contact@domicomp-ai.com</a>.
+          </p>
         </div>
 
         <div>
