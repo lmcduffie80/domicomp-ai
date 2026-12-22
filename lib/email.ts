@@ -389,6 +389,37 @@ function escapeHtml(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/** Sends a message from the website contact form to the team inbox; replies go to the visitor. */
+export async function sendContactEmail({ name, email, company, message }: {
+  name: string;
+  email: string;
+  company?: string;
+  message: string;
+}) {
+  const rows = [
+    ["Name", name],
+    ["Email", email],
+    ...(company ? [["Company", company]] : []),
+  ]
+    .map(([k, v]) => `<strong style="color:#0f172a">${k}:</strong> ${escapeHtml(v)}`)
+    .join("<br/>");
+  const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#475569">
+  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:16px">
+    Sent from the contact form at domicomp-ai.com/contact<br/>${rows}<br/>Hit Reply to answer them directly.
+  </div>
+  <pre style="white-space:pre-wrap;font-family:inherit;color:#0f172a">${escapeHtml(message)}</pre>
+</div>`;
+
+  return resendClient().emails.send({
+    from: `DomiComp AI Contact <${FROM_ADDRESS}>`,
+    to: SUPPORT_FORWARD_TO,
+    replyTo: `${name.replace(/[<>"]/g, "")} <${email}>`,
+    subject: `[Contact] ${name}${company ? ` (${company})` : ""}`,
+    html,
+    text: `From: ${name} <${email}>${company ? `\nCompany: ${company}` : ""}\n\n${message}`,
+  });
+}
+
 /** Verifies a Resend webhook signature and returns the parsed event. Throws if invalid. */
 export function verifyResendWebhook(payload: string, headers: Headers) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;

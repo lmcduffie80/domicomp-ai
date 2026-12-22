@@ -252,7 +252,7 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
 
       <footer className="border-t py-4 pb-24 text-center text-xs text-muted-foreground md:pb-4">
         DomiComp AI · Powered by <span className="font-semibold text-foreground">Agrovus</span> ·{" "}
-        <a href="mailto:contact@domicomp-ai.com" className="underline-offset-2 hover:text-foreground hover:underline">
+        <a href="/contact" className="underline-offset-2 hover:text-foreground hover:underline">
           Contact us
         </a>
       </footer>

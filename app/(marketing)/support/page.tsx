@@ -21,7 +21,8 @@ export default function SupportPage() {
             if it&rsquo;s about a deal, the property address.
           </p>
           <p className="mt-2">
-            For sales, partnerships, or general questions, email{" "}
+            For sales, partnerships, or general questions, use our{" "}
+            <Link href="/contact" className="text-green-700 underline">contact form</Link> or email{" "}
             <a href="mailto:contact@domicomp-ai.com" className="text-green-700 underline">contact@domicomp-ai.com</a>.
           </p>
         </div>
