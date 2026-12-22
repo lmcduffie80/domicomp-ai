@@ -8,10 +8,19 @@ export const num = (n: number | null | undefined, digits = 0) =>
 export const shortDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 
+/** Admin times are shown, and admin date filters applied, in the business's local zone. A fixed zone also keeps server and browser rendering identical. */
+export const ADMIN_TZ = "America/New_York";
 export const fmtDate = (ms: number) =>
-  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: ADMIN_TZ });
 export const fmtDateTime = (ms: number) =>
-  new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  new Date(ms).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: ADMIN_TZ,
+  });
 
 export async function postJson<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {

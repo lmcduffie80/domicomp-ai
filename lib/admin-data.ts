@@ -1,5 +1,6 @@
 import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
+import type { Organization } from "@clerk/backend";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { deals, photos } from "@/lib/db/schema";
@@ -7,6 +8,16 @@ import { rehabTotals, dealNumbers } from "@/lib/calc";
 import { fromRow, getDeal, listPhotoUrls } from "@/lib/deals";
 import type { LookupLogEntry } from "@/lib/lookup-log";
 import type { AdminLookupRow } from "@/components/admin-lookups-table";
+
+export async function listAllOrgs(): Promise<Organization[]> {
+  const clerk = await clerkClient();
+  const all: Organization[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data, totalCount } = await clerk.organizations.getOrganizationList({ limit: 100, offset });
+    all.push(...data);
+    if (data.length < 100 || all.length >= totalCount) return all;
+  }
+}
 
 export type Person = { name: string; email: string };
 

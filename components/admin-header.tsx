@@ -16,6 +16,16 @@ export function AdminHeader({ backHref = "/app", backLabel = "Back to app" }: { 
   );
 }
 
-export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">{children}</h2>;
+export function SectionTitle({ children, link }: { children: React.ReactNode; link?: { href: string; label: string } }) {
+  const title = <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{children}</h2>;
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-4">
+      {title}
+      {link && (
+        <Link href={link.href} className="text-sm font-medium text-primary hover:underline">
+          {link.label}
+        </Link>
+      )}
+    </div>
+  );
 }

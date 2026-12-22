@@ -2,7 +2,7 @@
 
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Calculator, Camera, Download, Hammer, Home, MapPinned, Plus, Settings, ShieldCheck, Trash2 } from "lucide-react";
+import { Calculator, Camera, Download, Hammer, History, Home, MapPinned, Plus, Settings, ShieldCheck, Trash2 } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 import { InviteDialog } from "@/components/invite-dialog";
 import { WelcomeModal } from "@/components/welcome-modal";
@@ -187,7 +187,16 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
                 <ShieldCheck className="size-3.5" /> Admin
               </Link>
             )}
-            <UserButton />
+            <UserButton>
+              {isAdmin && (
+                <UserButton.MenuItems>
+                  <UserButton.Action label="manageAccount" />
+                  <UserButton.Link label="Admin dashboard" href="/app/admin" labelIcon={<ShieldCheck className="size-4" />} />
+                  <UserButton.Link label="Lookup history" href="/app/admin/lookups" labelIcon={<History className="size-4" />} />
+                  <UserButton.Action label="signOut" />
+                </UserButton.MenuItems>
+              )}
+            </UserButton>
           </div>
         </div>
         <nav className="mx-auto hidden max-w-7xl gap-1 px-4 md:flex" aria-label="Sections">

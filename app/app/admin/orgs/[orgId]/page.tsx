@@ -143,7 +143,7 @@ export default async function AdminOrgPage({ params }: { params: Promise<{ orgId
           </table>
         </div>
 
-        <SectionTitle>Property lookups</SectionTitle>
+        <SectionTitle link={{ href: `/app/admin/lookups?org=${org.id}`, label: "Full history →" }}>Property lookups</SectionTitle>
         <AdminLookupsTable rows={lookups} />
       </main>
     </div>

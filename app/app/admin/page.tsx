@@ -1,6 +1,5 @@
 import { requireSuperAdmin } from "@/lib/admin";
 import { clerkClient } from "@clerk/nextjs/server";
-import type { Organization } from "@clerk/backend";
 import { getDb } from "@/lib/db";
 import { deals, usageMonthly } from "@/lib/db/schema";
 import { sql } from "drizzle-orm";
@@ -15,7 +14,7 @@ import { listPendingTrialInvites } from "@/lib/trial-invites";
 import { AdminLookupsTable } from "@/components/admin-lookups-table";
 import { SectionTitle } from "@/components/admin-header";
 import { listLookups } from "@/lib/lookup-log";
-import { toLookupRows } from "@/lib/admin-data";
+import { listAllOrgs, toLookupRows } from "@/lib/admin-data";
 import { getTrafficStats } from "@/lib/analytics";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -23,16 +22,6 @@ import { BrandMark } from "@/components/brand";
 export const instant = false;
 
 export const metadata = { title: "Admin · DomiComp AI" };
-
-async function listAllOrgs(): Promise<Organization[]> {
-  const clerk = await clerkClient();
-  const all: Organization[] = [];
-  for (let offset = 0; ; offset += 100) {
-    const { data, totalCount } = await clerk.organizations.getOrganizationList({ limit: 100, offset });
-    all.push(...data);
-    if (data.length < 100 || all.length >= totalCount) return all;
-  }
-}
 
 /** Monthly price in cents per plan, or null if Stripe isn't reachable. */
 async function monthlyPrices(): Promise<Record<"pro" | "team", number> | null> {
@@ -195,7 +184,7 @@ export default async function AdminPage() {
         <AdminOrgsTable rows={rows} />
 
         <div className="mt-8">
-          <SectionTitle>Recent property lookups</SectionTitle>
+          <SectionTitle link={{ href: "/app/admin/lookups", label: "Search all lookups →" }}>Recent property lookups</SectionTitle>
           <AdminLookupsTable rows={lookupRows} showOrg />
         </div>
       </main>
