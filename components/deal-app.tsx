@@ -179,14 +179,6 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
             >
               <Settings className="size-3.5" /> Settings
             </Link>
-            {isAdmin && (
-              <Link
-                href="/app/admin"
-                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              >
-                <ShieldCheck className="size-3.5" /> Admin
-              </Link>
-            )}
             <UserButton>
               {isAdmin && (
                 <UserButton.MenuItems>

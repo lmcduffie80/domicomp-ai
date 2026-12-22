@@ -4,7 +4,6 @@ import { Show } from "@clerk/nextjs";
 import { BrandMark } from "@/components/brand";
 import { PricingCheckout } from "@/components/pricing-checkout";
 import { TrialEndedBanner } from "@/components/trial-ended-banner";
-import { AdminNavLink } from "@/components/admin-nav-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +19,6 @@ export default function PricingPage() {
             Home
           </Link>
           <Show when="signed-in">
-            <Suspense>
-              <AdminNavLink size="default" />
-            </Suspense>
             <Link href="/app" className={cn(buttonVariants())}>
               Open app
             </Link>

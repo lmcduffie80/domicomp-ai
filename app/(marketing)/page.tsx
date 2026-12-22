@@ -1,7 +1,5 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { Show } from "@clerk/nextjs";
-import { AdminNavLink } from "@/components/admin-nav-link";
 import {
   ArrowRight, BarChart3, Bot, Building2, Camera,
   CheckCircle2, ChevronRight, Clock, DollarSign, Home, MapPin,
@@ -133,9 +131,6 @@ export default function MarketingPage() {
               <Cta href="/sign-up" size="sm">Start free <ArrowRight className="ml-1 size-3.5" /></Cta>
             </Show>
             <Show when="signed-in">
-              <Suspense>
-                <AdminNavLink />
-              </Suspense>
               <Cta href="/app" size="sm">Open app <ArrowRight className="ml-1 size-3.5" /></Cta>
             </Show>
           </div>
