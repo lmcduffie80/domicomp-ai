@@ -5,14 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { dealNumbers, rehabTotals } from "@/lib/calc";
+import { dealNumbers } from "@/lib/calc";
 import { money } from "@/lib/format";
 import type { Deal, DealSettings } from "@/lib/schemas";
 import type { UpdateDeal } from "@/components/types";
 
 export function DealSummary({ deal, update, compact = false }: { deal: Deal; update: UpdateDeal; compact?: boolean }) {
   const n = dealNumbers(deal);
-  const r = rehabTotals(deal);
   const set = (patch: Partial<DealSettings>) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
 
   return (
@@ -23,14 +22,7 @@ export function DealSummary({ deal, update, compact = false }: { deal: Deal; upd
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="grid grid-cols-2 gap-3">
-          <Stat label="After-repair value" value={money(n.arv)} hint={n.arvSource} />
-          <Stat label="Rehab budget" value={money(n.rehab)} hint={`${deal.rehab.length} line items`} />
-          <Stat
-            label={`Max offer (${deal.settings.maoPct}% rule)`}
-            value={money(n.mao)}
-            highlight
-            hint={`${deal.settings.maoPct}% × ARV − rehab`}
-          />
+          <Stat label="Max offer" value={money(n.mao)} highlight hint={`${deal.settings.maoPct}% of ARV − rehab`} />
           <Stat
             label="Est. profit"
             value={n.profit != null ? money(n.profit) : "—"}
@@ -39,40 +31,44 @@ export function DealSummary({ deal, update, compact = false }: { deal: Deal; upd
           />
         </div>
 
-        {n.purchase > 0 && n.mao > 0 && (
-          <Badge className={n.purchase <= n.mao ? "w-fit bg-emerald-600" : "w-fit bg-red-600"}>
-            {n.purchase <= n.mao ? "Purchase price is under max offer" : `${money(n.purchase - n.mao)} over max offer`}
-          </Badge>
-        )}
-
-        <div className={compact ? "grid gap-3" : "grid gap-3 sm:grid-cols-2"}>
+        <div className="grid gap-2">
           <Field label="Purchase / asking price" value={deal.settings.purchasePrice || ""} format={money} onChange={(v) => set({ purchasePrice: v })} />
-          <Field
-            label="ARV override"
-            format={money}
-            placeholder={money(deal.compAnalysis?.arvMid ?? deal.avm?.price ?? 0)}
-            value={deal.settings.arvOverride ?? ""}
-            onChange={(v) => set({ arvOverride: v || null })}
-          />
-          <Field label="Max offer rule %" value={deal.settings.maoPct} onChange={(v) => set({ maoPct: v })} />
-          <Field label="Closing + holding % of ARV" value={deal.settings.closingHoldingPct} onChange={(v) => set({ closingHoldingPct: v })} />
+          {n.purchase > 0 && n.mao > 0 && (
+            <Badge className={n.purchase <= n.mao ? "w-fit bg-emerald-600" : "w-fit bg-red-600"}>
+              {n.purchase <= n.mao ? "Under max offer" : `${money(n.purchase - n.mao)} over max offer`}
+            </Badge>
+          )}
         </div>
 
         {!compact && (
           <dl className="grid gap-1.5 rounded-lg bg-muted/50 p-4 text-sm">
-            <Line label="ARV" value={money(n.arv)} />
+            <Line label={`ARV · ${n.arvSource}`} value={money(n.arv)} />
             <Line label="Purchase price" value={`− ${money(n.purchase)}`} />
-            <Line label={`Materials ${money(r.materials)} + labor ${money(r.labor)} + contingency ${money(r.contingency)}`} value={`− ${money(n.rehab)}`} />
-            <Line label={`Closing + holding (${deal.settings.closingHoldingPct}%)`} value={`− ${money(n.closingHolding)}`} />
+            <Line label={`Rehab · ${deal.rehab.length} items`} value={`− ${money(n.rehab)}`} />
+            <Line label={`Closing + holding · ${deal.settings.closingHoldingPct}%`} value={`− ${money(n.closingHolding)}`} />
             <div className="flex justify-between border-t pt-2 font-semibold">
               <dt>Estimated profit</dt>
               <dd>{n.profit != null ? money(n.profit) : "—"}</dd>
             </div>
           </dl>
         )}
-        <p className="text-xs text-muted-foreground">
-          Estimates only. Verify comps with a local agent or appraiser and get contractor bids before making an offer.
-        </p>
+
+        <details className="text-sm">
+          <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">Assumptions</summary>
+          <div className={`mt-3 grid gap-3 ${compact ? "" : "sm:grid-cols-3"}`}>
+            <Field
+              label="ARV override"
+              format={money}
+              placeholder={money(deal.compAnalysis?.arvMid ?? deal.avm?.price ?? 0)}
+              value={deal.settings.arvOverride ?? ""}
+              onChange={(v) => set({ arvOverride: v || null })}
+            />
+            <Field label="Max offer %" value={deal.settings.maoPct} onChange={(v) => set({ maoPct: v })} />
+            <Field label="Closing + holding %" value={deal.settings.closingHoldingPct} onChange={(v) => set({ closingHoldingPct: v })} />
+          </div>
+        </details>
+
+        <p className="text-xs text-muted-foreground">Estimates only — verify comps and get contractor bids before offering.</p>
       </CardContent>
     </Card>
   );
