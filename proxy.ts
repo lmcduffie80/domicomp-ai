@@ -12,6 +12,7 @@ const isPublicRoute = createRouteMatcher([
   "/create-organization(.*)",
   "/api/webhooks(.*)",
   "/api/track",
+  "/api/app-version",
 ]);
 
 // Routes that check auth themselves because they must also accept pending sessions

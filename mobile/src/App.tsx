@@ -6,6 +6,8 @@ import { OrgPickerScreen } from "@/screens/OrgPickerScreen";
 import { DealScreen } from "@/screens/DealScreen";
 import { AiConsentProvider } from "@/components/AiConsentProvider";
 import { IdleSignOut } from "@/components/IdleSignOut";
+import { UpdateRequiredScreen } from "@/screens/UpdateRequiredScreen";
+import { useRequiredUpdate } from "@/lib/appUpdate";
 
 export default function App() {
   // Clerk forces organization selection, so a new account's session stays "pending" until it
@@ -14,10 +16,13 @@ export default function App() {
   const { organization } = useOrganization();
   const [authScreen, setAuthScreen] = useState<{ mode: "signIn" | "signUp"; email: string }>({ mode: "signIn", email: "" });
   const [wasSignedIn, setWasSignedIn] = useState(isSignedIn);
+  const updateUrl = useRequiredUpdate();
   if (isSignedIn !== wasSignedIn) {
     setWasSignedIn(isSignedIn);
     if (isSignedIn) setAuthScreen({ mode: "signIn", email: "" });
   }
+
+  if (updateUrl) return <UpdateRequiredScreen storeUrl={updateUrl} />;
 
   if (!isLoaded) {
     return (
