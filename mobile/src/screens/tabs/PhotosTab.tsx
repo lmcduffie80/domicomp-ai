@@ -13,20 +13,6 @@ interface Props {
   api: ReturnType<typeof import("@/lib/api").makeApi>;
 }
 
-async function toDataUrl(src: string): Promise<string> {
-  if (src.startsWith("data:image/")) return src;
-  const blob = await fetch(src).then(r => {
-    if (!r.ok) throw new Error("Could not load a photo for analysis");
-    return r.blob();
-  });
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
 export function PhotosTab({ deal, photoUrls, setPhotoUrls, onChange, onSave, api }: Props) {
   const ensureAiConsent = useAiConsent();
   const [selectedRoom, setSelectedRoom] = useState<Room>("Exterior");
@@ -67,13 +53,7 @@ export function PhotosTab({ deal, photoUrls, setPhotoUrls, onChange, onSave, api
     if (!(await ensureAiConsent())) return;
     setAnalyzing(true); setError(null);
     try {
-      const photos = await Promise.all(
-        deal.photos
-          .filter(p => photoUrls[p.id])
-          .map(async p => ({ room: p.room, dataUrl: await toDataUrl(photoUrls[p.id]) })),
-      );
-      if (photos.length === 0) throw new Error("Take some photos first");
-      const analysis: PhotoAnalysis = await api.analyzePhotos({ photos, property: deal.property });
+      const analysis: PhotoAnalysis = await api.analyzePhotos({ dealId: deal.id, property: deal.property });
       const updated: Deal = {
         ...deal,
         photoAnalysis: analysis,

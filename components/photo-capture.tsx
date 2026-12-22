@@ -66,26 +66,10 @@ export function PhotoCapture({
   }
 
   async function analyze() {
-    const prepared = await Promise.all(
-      deal.photos.map(async (p) => {
-        const src = photoUrls[p.id];
-        if (!src) return null;
-        if (src.startsWith("data:image/")) return { room: p.room, dataUrl: src };
-        const blob = await fetch(src).then((r) => r.blob());
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-        return { room: p.room, dataUrl };
-      }),
-    );
-    const list = prepared.filter(Boolean) as { room: string; dataUrl: string }[];
-    if (!list.length) return toast.error("Add at least one photo first");
+    if (!deal.photos.length) return toast.error("Add at least one photo first");
     setAnalyzing(true);
     try {
-      const analysis = await postJson<PhotoAnalysis>("/api/analyze-photos", { photos: list, property: deal.property });
+      const analysis = await postJson<PhotoAnalysis>("/api/analyze-photos", { dealId: deal.id, property: deal.property });
       update((d) => ({
         ...d,
         photoAnalysis: analysis,
