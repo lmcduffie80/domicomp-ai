@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useOrganization, useClerk } from "@clerk/react";
-import { Home, Camera, MapPinned, Hammer, Calculator, Plus, ChevronLeft, LogOut, Building2, Loader2 } from "lucide-react";
+import { Home, Camera, MapPinned, Hammer, Calculator, Plus, ChevronLeft, LogOut, Building2, Loader2, Star } from "lucide-react";
+import { RateSheet } from "@/components/RateSheet";
 import { useApi } from "@/lib/useApi";
 import { SUBSCRIPTION_REQUIRED_EVENT } from "@/lib/api";
 import type { Deal } from "@/lib/schemas";
@@ -15,6 +16,9 @@ import { RehabTab }    from "./tabs/RehabTab";
 import { SummaryTab }  from "./tabs/SummaryTab";
 
 type DealListItem = { id: string; address: string; updatedAt: number };
+
+const RATE_PROMPT_AFTER_DEALS = 3;
+const RATE_PROMPT_KEY = "domicomp_rate_prompted_v1";
 
 const TABS = [
   { id: "property", label: "Property", icon: Home },
@@ -78,6 +82,20 @@ export function DealScreen() {
   }, [call, loadDeals, openDeal]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
+
+  const [rate, setRate] = useState({ open: false, prompted: false });
+  const analyzedDeals = deals.filter(d => d.address?.trim()).length;
+  useEffect(() => {
+    if (analyzedDeals < RATE_PROMPT_AFTER_DEALS || localStorage.getItem(RATE_PROMPT_KEY)) return;
+    localStorage.setItem(RATE_PROMPT_KEY, "1");
+    call(a => a.reviews.mine())
+      .then(({ review }) => { if (!review) setRate({ open: true, prompted: true }); })
+      .catch(() => {});
+  }, [analyzedDeals, call]);
+  const rateSheet = (
+    <RateSheet open={rate.open} prompted={rate.prompted} onClose={() => setRate({ open: false, prompted: false })} />
+  );
+  const openRate = () => setRate({ open: true, prompted: false });
 
   async function newDeal() {
     const { deal: d } = await call(a => a.deals.create());
@@ -187,6 +205,13 @@ export function DealScreen() {
             </div>
             <div className="flex items-center gap-2">
               <button
+                onClick={openRate}
+                className="rounded-xl bg-white/10 p-2.5 text-emerald-300 active:scale-90"
+                aria-label="Rate DomiComp AI"
+              >
+                <Star className="size-4" />
+              </button>
+              <button
                 onClick={() => setActive({ organization: null })}
                 className="rounded-xl bg-white/10 p-2.5 text-emerald-300 active:scale-90"
                 aria-label="Switch org"
@@ -274,13 +299,17 @@ export function DealScreen() {
             </div>
           )}
 
-          <div className="mt-10 flex justify-center gap-6 border-t border-slate-200 pt-5 text-sm">
+          <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 border-t border-slate-200 pt-5 text-sm">
+            <button onClick={openRate} className="flex items-center gap-1.5 text-slate-500">
+              <Star className="size-4" /> Rate DomiComp
+            </button>
             <button onClick={() => signOut()} className="flex items-center gap-1.5 text-slate-500">
               <LogOut className="size-4" /> Sign out
             </button>
             <DeleteAccountButton className="text-red-600" />
           </div>
         </div>
+        {rateSheet}
       </div>
     );
   }
@@ -313,8 +342,14 @@ export function DealScreen() {
           ))}
         </nav>
         <button
-          onClick={() => signOut()}
+          onClick={openRate}
           className="mt-auto flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-emerald-400 active:bg-white/10"
+        >
+          <Star className="size-4" /> Rate DomiComp
+        </button>
+        <button
+          onClick={() => signOut()}
+          className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-emerald-400 active:bg-white/10"
         >
           <LogOut className="size-4" /> Sign out
         </button>
@@ -400,6 +435,7 @@ export function DealScreen() {
           </button>
         ))}
       </nav>
+      {rateSheet}
     </div>
   );
 }

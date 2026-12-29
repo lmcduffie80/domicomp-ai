@@ -27,6 +27,9 @@ async function req<T>(path: string, token: string | null, init?: RequestInit): P
 export const SUBSCRIPTION_REQUIRED_EVENT = "domicomp:subscription-required";
 export const SUBSCRIBE_URL = "https://domicomp-ai.com/sign-in?redirect_url=%2Fpricing%3Ftrial%3Dended";
 
+export type ReviewInput = { rating: number; comment: string; displayRole: string; allowPublic: boolean };
+export type MyReview = ReviewInput & { approved: boolean; displayName: string };
+
 export type DealListItem = { id: string; address: string; updatedAt: number };
 export type Usage = { used: number; limit: number; plan: string; comped: boolean; trialEndsAt: number | null };
 
@@ -50,6 +53,10 @@ export function makeApi(getToken: () => Promise<string | null>) {
     usage: () => r<Usage>("/api/usage"),
     account: {
       delete: () => r<{ deleted: true }>("/api/account", { method: "DELETE" }),
+    },
+    reviews: {
+      mine: () => r<{ review: MyReview | null }>("/api/reviews"),
+      save: (review: ReviewInput) => post<{ review: MyReview }>("/api/reviews", review),
     },
     property: (address: string) => r<{ property: unknown; avm: unknown; comps: unknown[] }>(`/api/property`, { method: "POST", body: JSON.stringify({ address }) }),
     compAnalysis: (body: unknown) => post<CompAnalysis>("/api/comp-analysis", body),
