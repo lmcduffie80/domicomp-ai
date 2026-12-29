@@ -3,7 +3,9 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { del, list } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { deals, propertyLookups, usageMonthly } from "@/lib/db/schema";
+import { deals, propertyLookups, reviews, usageMonthly } from "@/lib/db/schema";
+import { revalidateTag } from "next/cache";
+import { REVIEWS_TAG } from "@/lib/reviews";
 import { stripe } from "@/lib/stripe";
 
 const BILLABLE_STATUSES = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
@@ -52,5 +54,7 @@ export async function deleteAccount(userId: string) {
   }
 
   await getDb().delete(propertyLookups).where(eq(propertyLookups.userId, userId));
+  const removed = await getDb().delete(reviews).where(eq(reviews.userId, userId)).returning({ approved: reviews.approved });
+  if (removed.some((r) => r.approved)) revalidateTag(REVIEWS_TAG, { expire: 0 });
   await clerk.users.deleteUser(userId);
 }

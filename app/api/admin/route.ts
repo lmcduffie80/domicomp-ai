@@ -5,6 +5,8 @@ import { subscriptionStatus, type OrgBillingMeta } from "@/lib/subscription-stat
 import { addMonths, isValidTrialMonths, MAX_TRIAL_MONTHS } from "@/lib/trial";
 import { createTrialInvitation } from "@/lib/trial-invites";
 import { sendTrialInviteEmail } from "@/lib/email";
+import { revalidateTag } from "next/cache";
+import { deleteReview, REVIEWS_TAG, setReviewApproved } from "@/lib/reviews";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MONTHS_ERROR = `months must be an integer from 1 to ${MAX_TRIAL_MONTHS}`;
@@ -12,7 +14,7 @@ const MONTHS_ERROR = `months must be an integer from 1 to ${MAX_TRIAL_MONTHS}`;
 export async function POST(req: NextRequest) {
   await requireSuperAdmin();
 
-  const { action, orgId, months, email, invitationId } = await req.json();
+  const { action, orgId, months, email, invitationId, reviewId } = await req.json();
   const clerk = await clerkClient();
 
   if (action === "invite_trial") {
@@ -52,6 +54,17 @@ export async function POST(req: NextRequest) {
     if (typeof invitationId !== "string") return NextResponse.json({ error: "invitationId required" }, { status: 400 });
     await clerk.invitations.revokeInvitation(invitationId);
     return NextResponse.json({ revoked: invitationId });
+  }
+
+  if (action === "approve_review" || action === "hide_review" || action === "delete_review") {
+    if (typeof reviewId !== "string") return NextResponse.json({ error: "reviewId required" }, { status: 400 });
+    if (action === "delete_review") {
+      await deleteReview(reviewId);
+    } else if (!(await setReviewApproved(reviewId, action === "approve_review"))) {
+      return NextResponse.json({ error: "This customer didn't agree to show their review publicly" }, { status: 409 });
+    }
+    revalidateTag(REVIEWS_TAG, { expire: 0 });
+    return NextResponse.json({ ok: true });
   }
 
   if (!orgId) return NextResponse.json({ error: "orgId required" }, { status: 400 });

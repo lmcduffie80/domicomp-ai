@@ -2,7 +2,8 @@
 
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Calculator, Camera, Download, Hammer, History, Home, MapPinned, Plus, Settings, ShieldCheck, Trash2 } from "lucide-react";
+import { Calculator, Camera, Download, Hammer, History, Home, MapPinned, Plus, Settings, ShieldCheck, Star, Trash2 } from "lucide-react";
+import { RateDialog } from "@/components/rate-dialog";
 import { BrandMark } from "@/components/brand";
 import { InviteDialog } from "@/components/invite-dialog";
 import { WelcomeModal } from "@/components/welcome-modal";
@@ -28,6 +29,9 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
+const RATE_PROMPT_AFTER_DEALS = 3;
+const RATE_PROMPT_KEY = "domicomp_rate_prompted_v1";
+
 type DealListItem = { id: string; address: string; updatedAt: number };
 type Usage = { used: number; limit: number; plan: string; comped: boolean };
 
@@ -38,6 +42,7 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [tab, setTab] = useState<TabId>("property");
   const [loading, setLoading] = useState(true);
+  const [rate, setRate] = useState({ open: false, prompted: false });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refreshList = useCallback(async () => {
@@ -83,6 +88,18 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
       }
     })();
   }, [openDeal, refreshList, refreshUsage]);
+
+  const analyzedDeals = deals.filter((d) => d.address && d.address !== "Untitled deal").length;
+  useEffect(() => {
+    if (analyzedDeals < RATE_PROMPT_AFTER_DEALS || localStorage.getItem(RATE_PROMPT_KEY)) return;
+    localStorage.setItem(RATE_PROMPT_KEY, "1");
+    fetch("/api/reviews")
+      .then((r) => (r.ok ? r.json() : { review: true }))
+      .then(({ review }) => {
+        if (!review) setRate({ open: true, prompted: true });
+      })
+      .catch(() => {});
+  }, [analyzedDeals]);
 
   const update: UpdateDeal = useCallback((fn) => {
     setDeal((current) => {
@@ -131,6 +148,7 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <WelcomeModal />
+      <RateDialog open={rate.open} prompted={rate.prompted} onClose={() => setRate({ open: false, prompted: false })} />
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <BrandMark />
@@ -180,14 +198,21 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
               <Settings className="size-3.5" /> Settings
             </Link>
             <UserButton>
-              {isAdmin && (
-                <UserButton.MenuItems>
-                  <UserButton.Action label="manageAccount" />
+              <UserButton.MenuItems>
+                <UserButton.Action label="manageAccount" />
+                <UserButton.Action
+                  label="Rate DomiComp AI"
+                  labelIcon={<Star className="size-4" />}
+                  onClick={() => setRate({ open: true, prompted: false })}
+                />
+                {isAdmin && (
                   <UserButton.Link label="Admin dashboard" href="/app/admin" labelIcon={<ShieldCheck className="size-4" />} />
+                )}
+                {isAdmin && (
                   <UserButton.Link label="Lookup history" href="/app/admin/lookups" labelIcon={<History className="size-4" />} />
-                  <UserButton.Action label="signOut" />
-                </UserButton.MenuItems>
-              )}
+                )}
+                <UserButton.Action label="signOut" />
+              </UserButton.MenuItems>
             </UserButton>
           </div>
         </div>

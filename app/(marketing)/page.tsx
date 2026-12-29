@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Show } from "@clerk/nextjs";
+import { PublicReviews } from "@/components/public-reviews";
 import {
   ArrowRight, BarChart3, Bot, Building2, Camera,
   CheckCircle2, ChevronRight, Clock, DollarSign, Home, MapPin,
@@ -81,24 +83,6 @@ const STATS = [
   { icon: Zap,      value: "15+",       label: "Comps pulled per search" },
   { icon: Home,     value: "50+",       label: "Rehab categories priced" },
   { icon: DollarSign, value: "$79/mo",  label: "Per company, not per seat" },
-];
-
-const TESTIMONIALS = [
-  {
-    quote: "We used to spend half a day building a rehab estimate. Now it takes 10 minutes on the drive back from the walkthrough.",
-    name: "Marcus T.",
-    role: "Acquisitions Manager",
-  },
-  {
-    quote: "The comp analysis saves me from overpaying on ARV. Having the AI push back on my numbers is actually really useful.",
-    name: "Jennifer R.",
-    role: "Real Estate Investor",
-  },
-  {
-    quote: "My whole team is on one deal now instead of emailing spreadsheets back and forth. That alone is worth the subscription.",
-    name: "David K.",
-    role: "Owner, fix-and-flip company",
-  },
 ];
 
 const PLAN_FEATURES = [
@@ -222,29 +206,10 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      {/* ── Testimonials ─────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
-        <div className="mb-12 text-center">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">From investors like you</p>
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Real teams, real results</h2>
-        </div>
-        <div className="grid gap-6 md:grid-cols-3">
-          {TESTIMONIALS.map(({ quote, name, role }) => (
-            <div key={name} className="rounded-2xl border bg-background p-6">
-              <p className="text-sm leading-relaxed text-muted-foreground mb-5">&ldquo;{quote}&rdquo;</p>
-              <div className="flex items-center gap-3">
-                <div className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                  {name[0]}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">{name}</p>
-                  <p className="text-xs text-muted-foreground">{role}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* ── Customer reviews ─────────────────────────────────────────── */}
+      <Suspense fallback={null}>
+        <PublicReviews />
+      </Suspense>
 
       {/* ── Pricing CTA ──────────────────────────────────────────────── */}
       <section className="bg-[#0d1f17] py-20 text-white">

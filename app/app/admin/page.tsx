@@ -14,7 +14,9 @@ import { listPendingTrialInvites } from "@/lib/trial-invites";
 import { AdminLookupsTable } from "@/components/admin-lookups-table";
 import { SectionTitle } from "@/components/admin-header";
 import { listLookups } from "@/lib/lookup-log";
-import { listAllOrgs, toLookupRows } from "@/lib/admin-data";
+import { listAllOrgs, peopleById, toLookupRows } from "@/lib/admin-data";
+import { listAllReviews } from "@/lib/reviews";
+import { AdminReviews, type AdminReviewRow } from "@/components/admin-reviews";
 import { getTrafficStats } from "@/lib/analytics";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -53,7 +55,7 @@ export default async function AdminPage() {
   const db = getDb();
   const ym = yearMonth();
 
-  const [orgs, dealCounts, usageRows, prices, traffic, trialInvites, recentLookups] = await Promise.all([
+  const [orgs, dealCounts, usageRows, prices, traffic, trialInvites, recentLookups, allReviews] = await Promise.all([
     listAllOrgs(),
     db
       .select({ orgId: deals.orgId, count: sql<number>`cast(count(*) as int)` })
@@ -76,9 +78,30 @@ export default async function AdminPage() {
       console.error("Admin: could not load property lookups", e);
       return [];
     }),
+    listAllReviews().catch((e) => {
+      console.error("Admin: could not load reviews", e);
+      return [];
+    }),
   ]);
   const orgNames = Object.fromEntries(orgs.map((o) => [o.id, o.name]));
   const lookupRows = await toLookupRows(recentLookups, orgNames);
+  const reviewPeople = await peopleById(allReviews.map((r) => r.userId)).catch((e) => {
+    console.error("Admin: could not load reviewer emails", e);
+    return {} as Awaited<ReturnType<typeof peopleById>>;
+  });
+  const reviewRows: AdminReviewRow[] = allReviews.map((r) => ({
+    id: r.id,
+    rating: r.rating,
+    comment: r.comment,
+    displayName: r.displayName,
+    displayRole: r.displayRole,
+    email: reviewPeople[r.userId]?.email ?? "Deleted user",
+    orgId: r.orgId,
+    orgName: r.orgId ? orgNames[r.orgId] : undefined,
+    allowPublic: r.allowPublic,
+    approved: r.approved,
+    updatedAt: r.updatedAt.getTime(),
+  }));
   const dealMap = Object.fromEntries(dealCounts.map((r) => [r.orgId, r.count]));
   const usageMap = Object.fromEntries(usageRows.map((r) => [r.orgId, r.lookups]));
 
@@ -186,6 +209,11 @@ export default async function AdminPage() {
         <div className="mt-8">
           <SectionTitle link={{ href: "/app/admin/lookups", label: "Search all lookups →" }}>Recent property lookups</SectionTitle>
           <AdminLookupsTable rows={lookupRows} showOrg />
+        </div>
+
+        <div className="mt-8">
+          <SectionTitle>Customer reviews</SectionTitle>
+          <AdminReviews initial={reviewRows} />
         </div>
       </main>
     </div>

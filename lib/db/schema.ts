@@ -49,6 +49,25 @@ export const propertyLookups = pgTable(
   (t) => [index("property_lookups_org_created").on(t.orgId, t.createdAt), index("property_lookups_created").on(t.createdAt)],
 );
 
+/** One rating per customer, which they can update. Only `approved` reviews with `allowPublic` appear on the website. */
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    orgId: text("org_id"),
+    rating: integer("rating").notNull(),
+    comment: text("comment").notNull().default(""),
+    displayName: text("display_name").notNull(),
+    displayRole: text("display_role").notNull().default(""),
+    allowPublic: boolean("allow_public").notNull().default(false),
+    approved: boolean("approved").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("reviews_user").on(t.userId), index("reviews_updated").on(t.updatedAt)],
+);
+
 /** One row per public website page view. `visitorId` is a daily-rotating hash, never an IP. */
 export const pageViews = pgTable(
   "page_views",
