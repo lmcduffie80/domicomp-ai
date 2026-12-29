@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Show } from "@clerk/nextjs";
 import { PublicReviews } from "@/components/public-reviews";
+import { ProductTour } from "@/components/product-tour";
 import {
   ArrowRight, BarChart3, Bot, Building2, Camera,
   CheckCircle2, ChevronRight, Clock, DollarSign, Home, MapPin,
@@ -107,6 +108,7 @@ export default function MarketingPage() {
           <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
             <Link href="#features" className="text-muted-foreground hover:text-foreground transition-colors">Features</Link>
             <Link href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">How it works</Link>
+            <Link href="#see-it" className="text-muted-foreground hover:text-foreground transition-colors">See it in action</Link>
             <Link href="/pricing" className="text-muted-foreground hover:text-foreground transition-colors">Pricing</Link>
           </nav>
           <div className="flex items-center gap-2">
@@ -204,6 +206,16 @@ export default function MarketingPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* ── Product tour ─────────────────────────────────────────────── */}
+      <section id="see-it" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20">
+        <div className="mb-10 text-center">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">See it in action</p>
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">One deal, start to finish</h2>
+          <p className="mt-3 text-muted-foreground">Here&apos;s a sample property run through DomiComp AI, from address to offer.</p>
+        </div>
+        <ProductTour />
       </section>
 
       {/* ── Customer reviews ─────────────────────────────────────────── */}
