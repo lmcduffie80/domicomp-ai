@@ -8,6 +8,9 @@ export const num = (n: number | null | undefined, digits = 0) =>
 export const shortDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 
+export const STORE_DISCLAIMER =
+  "DomiComp AI is not affiliated with, endorsed by, or sponsored by The Home Depot or Lowe's. Prices are estimates based on publicly listed prices and may vary by location and date.";
+
 /** Admin times are shown, and admin date filters applied, in the business's local zone. A fixed zone also keeps server and browser rendering identical. */
 export const ADMIN_TZ = "America/New_York";
 export const fmtDate = (ms: number) =>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Deal, RehabLine } from "@/lib/schemas";
 import { rehabTotals } from "@/lib/calc";
-import { money, moneyCents } from "@/lib/format";
+import { money, moneyCents, STORE_DISCLAIMER } from "@/lib/format";
 import { uid } from "@/lib/uid";
 import { useAiConsent } from "@/lib/aiConsent";
 
@@ -239,6 +239,7 @@ export function RehabTab({ deal, onChange, onSave, api }: Props) {
           ))}
         </div>
       )}
+      <p className="px-1 pb-2 text-[11px] leading-relaxed text-gray-400">{STORE_DISCLAIMER}</p>
     </div>
   );
 }

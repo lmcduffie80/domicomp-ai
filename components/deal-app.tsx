@@ -16,7 +16,7 @@ import { RehabBudget } from "@/components/rehab-budget";
 import type { UpdateDeal } from "@/components/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { postJson } from "@/lib/format";
+import { postJson, STORE_DISCLAIMER } from "@/lib/format";
 import type { Deal } from "@/lib/schemas";
 import Link from "next/link";
 
@@ -272,6 +272,7 @@ export default function DealApp({ isAdmin = false }: { isAdmin?: boolean }) {
         <a href="/contact" className="underline-offset-2 hover:text-foreground hover:underline">
           Contact us
         </a>
+        <p className="mx-auto mt-2 max-w-2xl px-4">{STORE_DISCLAIMER}</p>
       </footer>
 
       <nav

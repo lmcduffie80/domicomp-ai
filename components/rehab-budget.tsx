@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { rehabTotals } from "@/lib/calc";
-import { money, moneyCents, postJson, shortDate } from "@/lib/format";
+import { money, moneyCents, postJson, shortDate, STORE_DISCLAIMER } from "@/lib/format";
 import { workItemSchema, type Deal, type PricedItem, type RehabLine, type WorkItem } from "@/lib/schemas";
 import type { UpdateDeal } from "@/components/types";
 import { uid } from "@/lib/id";
@@ -175,6 +175,7 @@ export function RehabBudget({ deal, update }: { deal: Deal; update: UpdateDeal }
           <CardDescription>
             Prices are estimates from store listings
             {deal.rehab[0]?.checkedAt ? `, checked ${shortDate(deal.rehab[0].checkedAt)}` : ""}. Every field is editable.
+            <span className="mt-1 block text-xs">{STORE_DISCLAIMER}</span>
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">

@@ -11,6 +11,7 @@ import {
 import { BrandMark } from "@/components/brand";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { STORE_DISCLAIMER } from "@/lib/format";
 
 export const instant = false;
 
@@ -318,6 +319,7 @@ export default function MarketingPage() {
           </div>
           <p>© 2026 Agrovus, LLC. All rights reserved.</p>
         </div>
+        <p className="mx-auto max-w-6xl px-4 pb-8 text-center text-xs text-muted-foreground sm:text-left">{STORE_DISCLAIMER}</p>
       </footer>
     </div>
   );
