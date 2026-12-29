@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, CalendarClock, Check, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Building2, CalendarClock, Check, Filter, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { SubscriptionBadge } from "@/components/subscription-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import type { SubscriptionStatus } from "@/lib/subscription-status";
 import { fmtDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { DEFAULT_VIEW, ORGS_ANCHOR, useOrgView, type OrgFilter, type OrgSortKey } from "@/components/admin-org-view";
 
 type OrgRow = {
   id: string;
@@ -22,7 +24,7 @@ type OrgRow = {
   createdAt: number;
 };
 
-const FILTERS: { id: "all" | "paid" | SubscriptionStatus; label: string }[] = [
+const FILTERS: { id: OrgFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "paid", label: "Paid" },
   { id: "trial", label: "Trial" },
@@ -32,6 +34,34 @@ const FILTERS: { id: "all" | "paid" | SubscriptionStatus; label: string }[] = [
   { id: "founder", label: "Founder" },
 ];
 
+function matches(status: SubscriptionStatus, filter: OrgFilter) {
+  if (filter === "all") return true;
+  if (filter === "paid") return status === "pro" || status === "team";
+  if (filter === "lapsed") return status === "canceled" || status === "past_due";
+  return status === filter;
+}
+
+function SortHeader({ k, children, align = "left" }: { k: OrgSortKey; children: React.ReactNode; align?: "left" | "right" }) {
+  const { view, setView } = useOrgView();
+  const active = view.sort === k;
+  const Icon = !active ? ArrowUpDown : view.dir === "asc" ? ArrowUp : ArrowDown;
+  const firstDir = k === "name" || k === "trialEndsAt" ? "asc" : "desc";
+  return (
+    <th className={cn("px-4 py-3 font-medium text-muted-foreground", align === "right" ? "text-right" : "text-left")}>
+      <button
+        type="button"
+        onClick={() =>
+          setView({ ...view, sort: k, dir: active ? (view.dir === "asc" ? "desc" : "asc") : firstDir, label: undefined })
+        }
+        className={cn("inline-flex items-center gap-1 hover:text-foreground", active && "text-foreground")}
+      >
+        {children}
+        <Icon className={cn("size-3", !active && "opacity-40")} />
+      </button>
+    </th>
+  );
+}
+
 type AdminResponse = { status: SubscriptionStatus; trialEndsAt?: number };
 
 const TRIAL_MONTHS = [1, 3, 6, 12];
@@ -39,11 +69,14 @@ const TRIAL_MONTHS = [1, 3, 6, 12];
 export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
   const [data, setData] = useState(rows);
   const [pending, setPending] = useState<string | null>(null);
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const { view, setView } = useOrgView();
 
-  const visible = data.filter((r) =>
-    filter === "all" ? true : filter === "paid" ? r.status === "pro" || r.status === "team" : r.status === filter
-  );
+  const sign = view.dir === "asc" ? 1 : -1;
+  const visible = data
+    .filter((r) => matches(r.status, view.filter))
+    .sort((a, b) =>
+      view.sort === "name" ? sign * a.name.localeCompare(b.name) : sign * (a[view.sort] - b[view.sort]) || b.createdAt - a.createdAt,
+    );
 
   async function adminAction(orgId: string, body: Record<string, unknown>, patch: (json: AdminResponse) => Partial<OrgRow>) {
     setPending(orgId);
@@ -73,31 +106,45 @@ export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
     }));
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5">
+    <div id={ORGS_ANCHOR} className="scroll-mt-28 space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5">
         {FILTERS.map((f) => (
           <Button
             key={f.id}
             size="sm"
-            variant={filter === f.id ? "secondary" : "ghost"}
-            onClick={() => setFilter(f.id)}
+            variant={view.filter === f.id ? "secondary" : "ghost"}
+            onClick={() => setView({ ...view, filter: f.id, label: undefined })}
             className="text-xs"
           >
             {f.label}
           </Button>
         ))}
+        {view.label && (
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 py-1 pr-1 pl-3 text-xs font-medium text-primary">
+            <Filter className="size-3" />
+            {view.label} · {visible.length}
+            <button
+              type="button"
+              aria-label="Clear filter"
+              onClick={() => setView(DEFAULT_VIEW)}
+              className="grid size-5 place-items-center rounded-full hover:bg-primary/15"
+            >
+              <X className="size-3" />
+            </button>
+          </span>
+        )}
       </div>
 
       <div className="rounded-xl border overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/50">
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Organization</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Subscription</th>
-              <th className="px-4 py-3 text-right font-medium text-muted-foreground">Members</th>
-              <th className="px-4 py-3 text-right font-medium text-muted-foreground">Deals</th>
-              <th className="px-4 py-3 text-right font-medium text-muted-foreground">Lookups</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Created</th>
+              <SortHeader k="name">Organization</SortHeader>
+              <SortHeader k="trialEndsAt">Subscription</SortHeader>
+              <SortHeader k="members" align="right">Members</SortHeader>
+              <SortHeader k="deals" align="right">Deals</SortHeader>
+              <SortHeader k="lookups" align="right">Lookups</SortHeader>
+              <SortHeader k="createdAt">Created</SortHeader>
               <th className="px-4 py-3 text-right font-medium text-muted-foreground">Actions</th>
             </tr>
           </thead>

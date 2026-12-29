@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { and, desc, gte, isNotNull, sql } from "drizzle-orm";
+import { and, gte, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { pageViews } from "@/lib/db/schema";
 
@@ -44,7 +44,9 @@ export async function getTrafficStats() {
   const visitors = sql<number>`cast(count(distinct ${pageViews.visitorId}) as int)`;
   const views = sql<number>`cast(count(*) as int)`;
 
-  const [[totals], daily, topPages, topSources] = await Promise.all([
+  const dayText = sql<string>`to_char(${day}, 'YYYY-MM-DD')`;
+
+  const [[totals], daily, pagesByDay, sourcesByDay] = await Promise.all([
     db
       .select({
         viewsToday: sql<number>`cast(count(*) filter (where ${day} = ${today}) as int)`,
@@ -57,26 +59,23 @@ export async function getTrafficStats() {
       .from(pageViews)
       .where(gte(pageViews.createdAt, since30)),
     db
-      .select({ day: sql<string>`to_char(${day}, 'YYYY-MM-DD')`, views, visitors })
+      .select({ day: dayText, views, visitors })
       .from(pageViews)
       .where(gte(pageViews.createdAt, since30))
       .groupBy(day)
       .orderBy(day),
+    // Visitor IDs rotate daily, so per-day visitor counts can be summed over any range.
     db
-      .select({ path: pageViews.path, views, visitors })
+      .select({ day: dayText, path: pageViews.path, views, visitors })
       .from(pageViews)
       .where(gte(pageViews.createdAt, since30))
-      .groupBy(pageViews.path)
-      .orderBy(desc(views))
-      .limit(8),
+      .groupBy(day, pageViews.path),
     db
-      .select({ source: pageViews.source, visitors })
+      .select({ day: dayText, source: pageViews.source, visitors })
       .from(pageViews)
       .where(and(gte(pageViews.createdAt, since30), isNotNull(pageViews.source)))
-      .groupBy(pageViews.source)
-      .orderBy(desc(visitors))
-      .limit(8),
+      .groupBy(day, pageViews.source),
   ]);
 
-  return { totals, daily, topPages, topSources };
+  return { totals, daily, pagesByDay, sourcesByDay };
 }

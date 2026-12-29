@@ -18,6 +18,9 @@ import { listAllOrgs, peopleById, toLookupRows } from "@/lib/admin-data";
 import { listAllReviews } from "@/lib/reviews";
 import { AdminReviews, type AdminReviewRow } from "@/components/admin-reviews";
 import { getTrafficStats } from "@/lib/analytics";
+import { ADMIN_TZ, fmtDate } from "@/lib/format";
+import { AdminStatCards, type Stat } from "@/components/admin-stat-cards";
+import { OrgViewProvider } from "@/components/admin-org-view";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { BrandMark } from "@/components/brand";
@@ -141,20 +144,28 @@ export default async function AdminPage() {
   const totalLookups = rows.reduce((s, r) => s + r.lookups, 0);
   const totalMembers = rows.reduce((s, r) => s + r.members, 0);
 
-  const subscriptionStats = [
-    { label: "Paid subscriptions", value: pro + team, hint: `${pro} Pro · ${team} Team` },
-    { label: "Est. monthly revenue", value: mrr == null ? "—" : usd(mrr), hint: mrr == null ? "Stripe prices unavailable" : "From active Stripe plans" },
-    { label: "Active trials", value: count("trial"), hint: `${TRIAL_DAYS}-day trial unless extended` },
-    { label: "Trials expired", value: count("expired"), hint: "Never subscribed" },
-    { label: "Canceled / past due", value: count("canceled") + count("past_due"), hint: `${count("canceled")} canceled · ${count("past_due")} past due` },
-    { label: "Comped (founder)", value: count("founder"), hint: "Free access" },
+  const nextTrial = rows.filter((r) => r.status === "trial").sort((a, b) => a.trialEndsAt - b.trialEndsAt)[0];
+
+  const subscriptionStats: Stat[] = [
+    { id: "paid", label: "Paid subscriptions", value: pro + team, hint: `${pro} Pro · ${team} Team` },
+    { id: "mrr", label: "Est. monthly revenue", value: mrr == null ? "—" : usd(mrr), hint: mrr == null ? "Stripe prices unavailable" : "From active Stripe plans" },
+    {
+      id: "trial",
+      label: "Active trials",
+      value: count("trial"),
+      hint: nextTrial ? `Next ends ${fmtDate(nextTrial.trialEndsAt)} · ${nextTrial.name}` : `${TRIAL_DAYS}-day trial unless extended`,
+    },
+    { id: "expired", label: "Trials expired", value: count("expired"), hint: "Never subscribed" },
+    { id: "lapsed", label: "Canceled / past due", value: count("canceled") + count("past_due"), hint: `${count("canceled")} canceled · ${count("past_due")} past due` },
+    { id: "founder", label: "Comped (founder)", value: count("founder"), hint: "Free access" },
   ];
-  const usageStats = [
-    { label: "Organizations", value: rows.length },
-    { label: "Total members", value: totalMembers },
-    { label: "Total deals", value: totalDeals },
-    { label: `Lookups (${ym})`, value: totalLookups },
+  const usageStats: Stat[] = [
+    { id: "orgs", label: "Organizations", value: rows.length },
+    { id: "members", label: "Total members", value: totalMembers },
+    { id: "deals", label: "Total deals", value: totalDeals },
+    { id: "lookups", label: `Lookups (${ym})`, value: totalLookups },
   ];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: ADMIN_TZ });
 
   return (
     <div className="min-h-dvh bg-background">
@@ -172,39 +183,29 @@ export default async function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Subscriptions</h2>
-        <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {subscriptionStats.map((s) => (
-            <div key={s.label} className="rounded-xl border bg-card p-4">
-              <p className="text-2xl font-bold tabular-nums">{s.value}</p>
-              <p className="text-sm text-muted-foreground">{s.label}</p>
-              <p className="mt-1 text-xs text-muted-foreground/80">{s.hint}</p>
-            </div>
-          ))}
-        </div>
+        <OrgViewProvider>
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Subscriptions</h2>
+            <p className="hidden text-xs text-muted-foreground sm:block">Click any card to drill into the organizations behind it</p>
+          </div>
+          <AdminStatCards stats={subscriptionStats} className="mb-8 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" />
 
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Usage</h2>
-        <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {usageStats.map((s) => (
-            <div key={s.label} className="rounded-xl border bg-card p-4">
-              <p className="text-2xl font-bold tabular-nums">{s.value}</p>
-              <p className="text-sm text-muted-foreground">{s.label}</p>
-            </div>
-          ))}
-        </div>
+          <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Usage</h2>
+          <AdminStatCards stats={usageStats} className="mb-8 grid-cols-2 sm:grid-cols-4" />
 
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Website traffic</h2>
-        <AdminTraffic stats={traffic} />
+          <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Website traffic</h2>
+          <AdminTraffic stats={traffic} today={today} />
 
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-          Invite with a free trial
-        </h2>
-        <AdminTrialInvites invites={trialInvites} />
+          <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            Invite with a free trial
+          </h2>
+          <AdminTrialInvites invites={trialInvites} />
 
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-          Organizations
-        </h2>
-        <AdminOrgsTable rows={rows} />
+          <h2 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            Organizations
+          </h2>
+          <AdminOrgsTable rows={rows} />
+        </OrgViewProvider>
 
         <div className="mt-8">
           <SectionTitle link={{ href: "/app/admin/lookups", label: "Search all lookups →" }}>Recent property lookups</SectionTitle>
