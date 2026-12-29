@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Building2, CalendarClock, Check, Filter, Users, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, Check, Filter, Settings2, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { SubscriptionBadge } from "@/components/subscription-badge";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+} from "@/components/ui/select";
 import type { SubscriptionStatus } from "@/lib/subscription-status";
 import { fmtDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -47,7 +55,7 @@ function SortHeader({ k, children, align = "left" }: { k: OrgSortKey; children: 
   const Icon = !active ? ArrowUpDown : view.dir === "asc" ? ArrowUp : ArrowDown;
   const firstDir = k === "name" || k === "trialEndsAt" ? "asc" : "desc";
   return (
-    <th className={cn("px-4 py-3 font-medium text-muted-foreground", align === "right" ? "text-right" : "text-left")}>
+    <th className={cn("px-3 py-3 font-medium whitespace-nowrap text-muted-foreground", align === "right" ? "text-right" : "text-left")}>
       <button
         type="button"
         onClick={() =>
@@ -145,7 +153,7 @@ export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
               <SortHeader k="deals" align="right">Deals</SortHeader>
               <SortHeader k="lookups" align="right">Lookups</SortHeader>
               <SortHeader k="createdAt">Created</SortHeader>
-              <th className="px-4 py-3 text-right font-medium text-muted-foreground">Actions</th>
+              <th className="px-3 py-3 text-right font-medium text-muted-foreground">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -159,22 +167,18 @@ export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
             {visible.map((org, i) => {
               const comped = org.status === "founder";
               return (
-                <tr key={org.id} className={`border-b last:border-0 ${i % 2 === 0 ? "" : "bg-muted/20"}`}>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                        <Building2 className="size-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <Link href={`/app/admin/orgs/${org.id}`} className="block truncate font-medium hover:underline">
-                          {org.name}
-                        </Link>
-                        {org.slug && <p className="truncate text-xs text-muted-foreground">/{org.slug}</p>}
-                      </div>
-                    </div>
+                <tr key={org.id} className={`border-b last:border-0 hover:bg-muted/40 ${i % 2 === 0 ? "" : "bg-muted/20"}`}>
+                  <td className="px-3 py-3">
+                    <Link
+                      href={`/app/admin/orgs/${org.id}`}
+                      title={org.name}
+                      className="block max-w-52 truncate font-medium hover:underline"
+                    >
+                      {org.name}
+                    </Link>
                   </td>
 
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3 whitespace-nowrap">
                     <SubscriptionBadge status={org.status} />
                     {(org.status === "trial" || org.status === "expired") && (
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -184,50 +188,53 @@ export function AdminOrgsTable({ rows }: { rows: OrgRow[] }) {
                     )}
                   </td>
 
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-3 py-3 text-right">
                     <span className="flex items-center justify-end gap-1 text-muted-foreground">
                       <Users className="size-3.5" /> {org.members}
                     </span>
                   </td>
 
-                  <td className="px-4 py-3 text-right font-medium">{org.deals}</td>
+                  <td className="px-3 py-3 text-right font-medium tabular-nums">{org.deals}</td>
 
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-3 py-3 text-right tabular-nums">
                     <span className={org.lookups > 0 ? "font-medium text-primary" : "text-muted-foreground"}>
                       {org.lookups}
                     </span>
                   </td>
 
-                  <td className="px-4 py-3 text-muted-foreground">{fmtDate(org.createdAt)}</td>
+                  <td className="px-3 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(org.createdAt)}</td>
 
-                  <td className="flex items-center justify-end gap-2 px-4 py-3">
+                  <td className="px-3 py-3 text-right">
                     <Select<string>
                       value={null}
                       disabled={pending === org.id}
-                      onValueChange={(v) => v && setTrial(org.id, v === "reset" ? null : Number(v))}
+                      onValueChange={(v) => {
+                        if (!v) return;
+                        if (v === "comp") return toggleComped(org.id);
+                        setTrial(org.id, v === "reset" ? null : Number(v));
+                      }}
                     >
-                      <SelectTrigger size="sm" className="text-xs">
-                        <CalendarClock className="size-3" /> Extend trial
+                      <SelectTrigger size="sm" className="ml-auto text-xs">
+                        <Settings2 className="size-3" /> {pending === org.id ? "Saving…" : "Manage"}
                       </SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false} align="end">
-                        {TRIAL_MONTHS.map((m) => (
-                          <SelectItem key={m} value={String(m)}>
-                            {m} {m === 1 ? "month" : "months"} from today
-                          </SelectItem>
-                        ))}
-                        {org.customTrial && <SelectItem value="reset">Reset to standard trial</SelectItem>}
+                      <SelectContent alignItemWithTrigger={false} align="end" className="w-auto min-w-60">
+                        <SelectGroup>
+                          <SelectLabel className="flex items-center gap-1.5">
+                            <CalendarClock className="size-3" /> Extend trial
+                          </SelectLabel>
+                          {TRIAL_MONTHS.map((m) => (
+                            <SelectItem key={m} value={String(m)}>
+                              {m} {m === 1 ? "month" : "months"} from today
+                            </SelectItem>
+                          ))}
+                          {org.customTrial && <SelectItem value="reset">Reset to standard trial</SelectItem>}
+                        </SelectGroup>
+                        <SelectSeparator />
+                        <SelectItem value="comp">
+                          {comped ? <><Check className="size-3.5" /> Comped · remove free access</> : "Comp org (free access)"}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
-                    <Button
-                      size="sm"
-                      variant={comped ? "secondary" : "outline"}
-                      disabled={pending === org.id}
-                      onClick={() => toggleComped(org.id)}
-                      className="gap-1.5 text-xs"
-                    >
-                      {comped && <Check className="size-3" />}
-                      {pending === org.id ? "Saving…" : comped ? "Comped" : "Comp org"}
-                    </Button>
                   </td>
                 </tr>
               );
