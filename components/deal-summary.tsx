@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -111,26 +112,32 @@ function Field({
   placeholder?: string;
   format?: (v: number) => string;
 }) {
-  const [editing, setEditing] = useState(false);
-  const showFormatted = format && !editing && value !== "" && value != null;
+  // Raw text while focused; formatted value otherwise. One input element, so focus and typing are never interrupted.
+  const [draft, setDraft] = useState<string | null>(null);
+  const empty = value === "" || value == null;
+  const display = draft ?? (empty ? "" : format ? format(Number(value)) : String(value));
 
   return (
     <div className="grid gap-1.5">
       <Label className="text-xs">{label}</Label>
-      {showFormatted ? (
-        <Input type="text" readOnly value={format(Number(value))} onFocus={() => setEditing(true)} onClick={() => setEditing(true)} />
-      ) : (
-        <Input
-          type="number"
-          min={0}
-          inputMode="decimal"
-          value={value}
-          placeholder={placeholder}
-          autoFocus={editing}
-          onBlur={() => setEditing(false)}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
-      )}
+      <Input
+        type="text"
+        inputMode="decimal"
+        value={display}
+        placeholder={placeholder}
+        onFocus={(e) => {
+          const el = e.currentTarget;
+          flushSync(() => setDraft(empty ? "" : String(value)));
+          el.select();
+        }}
+        onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          const raw = e.target.value.replace(/[^0-9.]/g, "");
+          setDraft(raw);
+          const n = Number(raw);
+          if (!Number.isNaN(n)) onChange(n);
+        }}
+      />
     </div>
   );
 }
